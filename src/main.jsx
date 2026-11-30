@@ -50,6 +50,7 @@ const initial = {
   notes: "",
   status: "Saved",
 };
+const applicationsPerPage = 10;
 async function request(path, options = {}) {
   const user = manager ? await manager.getUser() : null;
   if (manager && (!user || user.expired))
@@ -191,6 +192,7 @@ function App() {
     [tab, setTab] = useState("Overview"),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All applications"),
+    [page, setPage] = useState(1),
     [modal, setModal] = useState(false),
     [form, setForm] = useState(initial),
     [selected, setSelected] = useState(null),
@@ -203,6 +205,9 @@ function App() {
     setTimeout(() => setToast(""), 4000);
   };
   useDialogFocusTrap(modal || Boolean(selected), setModal, setSelected);
+  useEffect(() => {
+    setPage(1);
+  }, [search, filter]);
   const refresh = async () => {
     const data = await request("/api/jobs");
     setJobs(data.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
@@ -279,6 +284,7 @@ function App() {
         body: JSON.stringify(form),
       });
       setJobs((v) => [job, ...v]);
+      setPage(1);
       setModal(false);
       setForm(initial);
       notify("Application added to your workspace");
@@ -313,6 +319,16 @@ function App() {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const pageCount = Math.max(
+    1,
+    Math.ceil(visible.length / applicationsPerPage),
+  );
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * applicationsPerPage;
+  const pageJobs = visible.slice(pageStart, pageStart + applicationsPerPage);
+  useEffect(() => {
+    setPage((value) => Math.min(value, pageCount));
+  }, [pageCount]);
   const stats = [
     {
       label: "Total applications",
@@ -665,7 +681,7 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map((j) => (
+                    {pageJobs.map((j) => (
                       <tr key={j.id} onClick={() => setSelected(j)}>
                         <td>
                           <div className="company">
@@ -752,14 +768,30 @@ function App() {
                 </div>
               )}
               <div className="table-footer">
-                <span>
-                  {visible.length}{" "}
-                  {visible.length === 1 ? "opportunity" : "opportunities"} in
-                  view
+                <span role="status" aria-live="polite">
+                  Showing {visible.length ? pageStart + 1 : 0}–
+                  {pageStart + pageJobs.length} of {visible.length}{" "}
+                  {visible.length === 1 ? "application" : "applications"}
                 </span>
-                <span>
-                  Small steps. Real progress. <Leaf size={13} />
-                </span>
+                <nav className="pagination" aria-label="Application pagination">
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {currentPage} of {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage === pageCount}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    Next
+                  </button>
+                </nav>
               </div>
             </section>
           )}

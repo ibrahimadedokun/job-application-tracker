@@ -4,7 +4,7 @@
   background: #f7f8f5;
   font-synthesis: none;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 16px;
 }
 * {
   box-sizing: border-box;
@@ -60,13 +60,13 @@ h3 {
   font-family: Manrope, "DM Sans", sans-serif;
 }
 h1 {
-  font-size: 32px;
+  font-size: 2.125rem;
   letter-spacing: -1.25px;
   font-weight: 750;
   line-height: 1.3;
 }
 h2 {
-  font-size: 19px;
+  font-size: 1.3125rem;
   letter-spacing: -0.5px;
 }
 p {
@@ -89,7 +89,7 @@ p {
   z-index: 10;
 }
 .brand {
-  font-size: 34px;
+  font-size: 2.25rem;
   font-family: Manrope, sans-serif;
   font-weight: 800;
   letter-spacing: -2px;
@@ -113,7 +113,7 @@ p {
   margin-left: -7px;
 }
 .workspace-label {
-  font-size: 10px;
+  font-size: 0.75rem;
   letter-spacing: 1.6px;
   color: #97a095;
   margin: 53px 12px 15px;
@@ -125,7 +125,7 @@ p {
   justify-content: flex-start;
   padding: 13px 14px;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: 0.9375rem;
   color: #77827a;
   border-radius: 7px;
   gap: 12px;
@@ -140,7 +140,7 @@ p {
   background: #dee7d8;
   padding: 1px 7px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 0.8125rem;
 }
 .sidebar-note {
   margin: 55px 0 20px;
@@ -150,22 +150,22 @@ p {
   border-radius: 9px;
 }
 .note-icon {
-  font-size: 31px;
+  font-size: 2.0625rem;
   line-height: 1;
   color: #71825c;
 }
 .sidebar-note h3 {
-  font-size: 12px;
+  font-size: 0.875rem;
   letter-spacing: 0;
   margin-top: 13px;
 }
 .sidebar-note p {
-  font-size: 11px;
+  font-size: 0.8125rem;
   line-height: 1.8;
   margin: 9px 0 15px;
 }
 .sidebar-note button {
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0;
   gap: 5px;
@@ -177,12 +177,12 @@ p {
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #82917e;
   padding: 18px 7px 10px;
 }
 .sidebar-bottom > button {
-  font-size: 11px;
+  font-size: 0.8125rem;
   justify-content: flex-start;
   margin-bottom: 16px;
   color: #78857b;
@@ -202,14 +202,14 @@ p {
   display: grid;
   place-items: center;
   color: #6f755f;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .profile b {
-  font-size: 11px;
+  font-size: 0.8125rem;
 }
 .profile small {
   display: block;
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #97a095;
   margin-top: 3px;
 }
@@ -230,7 +230,7 @@ p {
   align-items: center;
   justify-content: space-between;
   background: #fcfcf9;
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #99a198;
 }
 .topbar > div {
@@ -246,7 +246,7 @@ p {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 .private > span {
   width: 6px;
@@ -261,7 +261,7 @@ p {
 }
 .eyebrow {
   color: #89927a;
-  font-size: 9px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 1.8px;
   margin-bottom: 10px;
@@ -274,7 +274,7 @@ p {
   margin-bottom: 30px;
 }
 .page-heading p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 10px;
 }
 .primary {
@@ -282,7 +282,7 @@ p {
   color: #fff;
   padding: 12px 18px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 550;
   box-shadow: 0 2px 3px #1233240c;
   white-space: nowrap;
@@ -303,7 +303,7 @@ p {
   padding: 20px 20px 17px;
 }
 .stat-title {
-  font-size: 11px;
+  font-size: 0.8125rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -316,14 +316,14 @@ p {
 .stat strong {
   display: block;
   font-family: Manrope, sans-serif;
-  font-size: 34px;
+  font-size: 2.25rem;
   font-weight: 650;
   letter-spacing: -1.5px;
   line-height: 1;
   margin: 20px 0 13px;
 }
 .stat small {
-  font-size: 9px;
+  font-size: 0.75rem;
   color: #99a092;
 }
 .feature {
@@ -344,25 +344,25 @@ p {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font-size: 8px;
+  font-size: 0.75rem;
   font-weight: 650;
   letter-spacing: 1.2px;
   color: #647857;
 }
 .feature h2 {
-  font-size: 22px;
+  font-size: 1.5rem;
   font-weight: 650;
   margin: 12px 0 9px;
 }
 .feature p {
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #7d8875;
   line-height: 1.8;
 }
 .feature button {
   padding: 0;
   margin-top: 17px;
-  font-size: 11px;
+  font-size: 0.8125rem;
   font-weight: 650;
   color: #3a5e3c;
 }
@@ -434,7 +434,7 @@ p {
   position: absolute;
   right: -17px;
   bottom: 33px;
-  font-size: 33px;
+  font-size: 2.1875rem;
   color: #5e8050;
 }
 .paper.back span {
@@ -455,7 +455,7 @@ p {
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 8px;
+  font-size: 0.75rem;
   transform: rotate(-3deg);
   box-shadow: 0 5px 12px #3d4f2910;
   color: #6f805d;
@@ -471,11 +471,11 @@ p {
   margin-bottom: 21px;
 }
 .section-heading h2 {
-  font-size: 17px;
+  font-size: 1.1875rem;
 }
 .section-heading h2 span {
   display: inline-block;
-  font-size: 10px;
+  font-size: 0.75rem;
   border: 1px solid #dfe5da;
   border-radius: 5px;
   padding: 3px 6px;
@@ -484,7 +484,7 @@ p {
   color: #8b9687;
 }
 .muted {
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #9aa291;
 }
 .table-tools {
@@ -499,7 +499,7 @@ p {
   gap: 5px;
 }
 .filters button {
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #8b9588;
   padding: 8px 10px;
   border-radius: 5px;
@@ -531,7 +531,7 @@ p {
   background: none !important;
   outline: none;
   width: 145px;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 .table-scroll {
   border: 1px solid #e3e8dd;
@@ -548,7 +548,7 @@ table {
 th {
   background: #f2f5ee;
   color: #929d88;
-  font-size: 8px;
+  font-size: 0.75rem;
   letter-spacing: 1px;
   font-weight: 500;
   padding: 14px 19px;
@@ -556,7 +556,7 @@ th {
 td {
   padding: 19px;
   border-top: 1px solid #eef0e8;
-  font-size: 11px;
+  font-size: 0.8125rem;
 }
 tr {
   cursor: pointer;
@@ -576,7 +576,7 @@ tbody tr:hover {
   place-items: center;
   border-radius: 8px;
   background: #f1f2eb;
-  font-size: 17px;
+  font-size: 1.1875rem;
   font-weight: 700;
   border: 1px solid #eceee4;
 }
@@ -597,7 +597,7 @@ tbody tr:hover {
   color: #7c69aa;
 }
 .row-title {
-  font-size: 11px;
+  font-size: 0.8125rem;
   font-weight: 600;
   padding: 0;
   text-align: left;
@@ -605,18 +605,18 @@ tbody tr:hover {
 .company small {
   display: block;
   color: #96a08d;
-  font-size: 10px;
+  font-size: 0.75rem;
   margin-top: 4px;
 }
 .location {
   color: #899580;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 .status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9px;
+  font-size: 0.75rem;
   border-radius: 4px;
   padding: 5px 8px;
   background: #f1f2ed;
@@ -646,7 +646,7 @@ tbody tr:hover {
   color: #ae7b7b;
 }
 .date {
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #98a08e;
 }
 td:last-child {
@@ -658,18 +658,35 @@ td:last-child {
   align-items: center;
   justify-content: space-between;
   padding: 14px 1px;
-  font-size: 9px;
+  font-size: 0.75rem;
   color: #98a38e;
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.table-footer span:last-child {
+.pagination {
   display: flex;
   gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
+}
+.pagination button {
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid #d8e0cf;
+  border-radius: 6px;
+  background: #f9fbf5;
+  color: #4a6745;
+}
+.pagination button:hover:not(:disabled) {
+  background: #e8eee1;
+}
+.pagination button:disabled {
+  cursor: default;
 }
 .page-footer {
   border-top: 1px solid #e5e9de;
   padding: 21px 0;
-  font-size: 9px;
+  font-size: 0.75rem;
   color: #9aa38f;
   display: flex;
   gap: 6px;
@@ -690,12 +707,12 @@ td:last-child {
   margin-bottom: 10px;
 }
 .empty h3 {
-  font-size: 16px;
+  font-size: 1.125rem;
   color: #456044;
   margin-bottom: 8px;
 }
 .empty p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 16px;
 }
 .empty-actions {
@@ -709,12 +726,12 @@ td:last-child {
   border-radius: 6px;
   padding: 10px 14px;
   background: #f9fbf5;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #4a6745;
 }
 .text-button {
   padding: 6px 0;
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #6b825e;
 }
 .overlay {
@@ -747,16 +764,16 @@ td:last-child {
 }
 .modal h2,
 .drawer h2 {
-  font-size: 26px;
+  font-size: 1.75rem;
   margin: 5px 0 8px;
 }
 .modal > p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 22px;
 }
 label {
   display: block;
-  font-size: 11px;
+  font-size: 0.8125rem;
   font-weight: 600;
   margin-bottom: 17px;
   color: #63775a;
@@ -777,7 +794,7 @@ select {
   background: #fff;
   color: #354a34;
   padding: 10px 11px;
-  font-size: 12px;
+  font-size: 0.875rem;
   outline-color: #7f9b6c;
 }
 textarea {
@@ -812,7 +829,7 @@ textarea::placeholder {
   box-shadow: -15px 0 80px #13251b20;
 }
 .job-company {
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .job-company span {
   color: #96a18b;
@@ -825,7 +842,7 @@ textarea::placeholder {
 }
 .detail-tabs button {
   padding: 11px 0;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #89997d;
 }
 .detail-tabs button.selected {
@@ -838,7 +855,7 @@ textarea::placeholder {
   color: #a14635;
   border: 1px solid #edcfc6;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
@@ -860,14 +877,14 @@ textarea::placeholder {
   margin-top: 4px;
 }
 .info p {
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #718564;
 }
 .checkbox {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 11px;
+  font-size: 0.8125rem;
   line-height: 1.7;
   font-weight: 400;
 }
@@ -876,7 +893,7 @@ textarea::placeholder {
   accent-color: #365b2c;
 }
 .fineprint {
-  font-size: 10px;
+  font-size: 0.75rem;
   margin-top: 12px;
   text-align: center;
 }
@@ -884,13 +901,13 @@ textarea::placeholder {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #668354;
   margin: 22px 0;
 }
 .history-title {
   margin-top: 28px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .timeline {
   list-style: none;
@@ -914,11 +931,11 @@ textarea::placeholder {
   top: 0;
 }
 .timeline b {
-  font-size: 11px;
+  font-size: 0.8125rem;
   display: block;
 }
 .timeline span {
-  font-size: 10px;
+  font-size: 0.75rem;
   color: #96a68a;
   display: block;
   margin-top: 5px;
@@ -929,7 +946,7 @@ textarea::placeholder {
   margin-top: 25px;
 }
 .danger-zone p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 12px;
 }
 .danger {
@@ -950,7 +967,7 @@ textarea::placeholder {
   padding: 12px 17px;
 }
 .document-preview h3 {
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 pre {
   font:
@@ -965,25 +982,25 @@ pre {
 .changes {
   padding-left: 20px;
   color: #7b8b6d;
-  font-size: 12px;
+  font-size: 0.875rem;
   line-height: 1.8;
 }
 .gap {
   background: #fcf5e8;
   padding: 14px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #a28e64;
 }
 .gap p {
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: #a28e64;
 }
 details {
   border: 1px solid #dfe6d7;
   border-radius: 8px;
   padding: 15px;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #738767;
 }
 summary {
@@ -1005,7 +1022,7 @@ details h4 {
   display: flex;
   gap: 10px;
   box-shadow: 0 5px 30px #213a3230;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .document-card {
   display: flex;
@@ -1020,10 +1037,10 @@ details h4 {
   justify-content: flex-start;
 }
 .document-card h3 {
-  font-size: 14px;
+  font-size: 16px;
 }
 .document-card p {
-  font-size: 11px;
+  font-size: 0.8125rem;
   margin-top: 6px;
 }
 .document-card > svg:last-child {
@@ -1041,7 +1058,7 @@ details h4 {
   gap: 25px;
 }
 .login h1 {
-  font-size: 60px;
+  font-size: 3.875rem;
   letter-spacing: -3px;
   color: #254e3d;
 }
@@ -1049,14 +1066,14 @@ details h4 {
   margin: 20px 0 -5px;
 }
 .login p {
-  font-size: 15px;
+  font-size: 1.0625rem;
 }
 .secure {
   display: flex;
   align-items: center;
   gap: 7px;
   color: #91a082;
-  font-size: 11px;
+  font-size: 0.8125rem;
   margin-top: 25px;
 }
 .spin {
@@ -1092,13 +1109,13 @@ details h4 {
   }
   .feature h2 {
     max-width: 360px;
-    font-size: 20px;
+    font-size: 1.375rem;
   }
   .stat {
     padding: 17px 14px;
   }
   .stat small {
-    font-size: 8px;
+    font-size: 0.75rem;
   }
   .filters {
     gap: 0;
@@ -1119,7 +1136,7 @@ details h4 {
     gap: 9px;
   }
   .stat-title {
-    font-size: 10px;
+    font-size: 0.75rem;
   }
   .stat-title svg {
     display: none;
@@ -1128,7 +1145,7 @@ details h4 {
     padding: 24px;
   }
   .page-heading h1 {
-    font-size: 25px;
+    font-size: 1.6875rem;
   }
   .table-tools {
     align-items: stretch;
@@ -1196,7 +1213,7 @@ details h4 {
     padding: 0 20px;
   }
   .private {
-    font-size: 8px;
+    font-size: 0.75rem;
   }
   .page-heading {
     align-items: flex-start;
@@ -1204,25 +1221,25 @@ details h4 {
     gap: 18px;
   }
   .page-heading h1 {
-    font-size: 25px;
+    font-size: 1.6875rem;
     max-width: 310px;
   }
   .page-heading p {
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
   .stats {
     grid-template-columns: repeat(2, 1fr);
     gap: 11px;
   }
   .stat small {
-    font-size: 8px;
+    font-size: 0.75rem;
   }
   .stat strong {
-    font-size: 29px;
+    font-size: 1.9375rem;
     margin-top: 13px;
   }
   .feature h2 {
-    font-size: 20px;
+    font-size: 1.375rem;
     max-width: 260px;
   }
   .feature-art {
@@ -1235,10 +1252,10 @@ details h4 {
     padding: 22px;
   }
   .feature p {
-    font-size: 10px;
+    font-size: 0.75rem;
   }
   .pill {
-    font-size: 7px;
+    font-size: 0.75rem;
   }
   .section-heading .muted {
     display: none;
@@ -1256,12 +1273,9 @@ details h4 {
   .page-footer {
     flex-wrap: wrap;
     line-height: 1.7;
-    font-size: 8px;
+    font-size: 0.75rem;
   }
   .page-footer span {
-    display: none;
-  }
-  .table-footer span:last-child {
     display: none;
   }
   .empty {
@@ -1271,10 +1285,10 @@ details h4 {
     flex-direction: column;
   }
   .empty h3 {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .empty p {
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
   .drawer {
     padding: 50px 23px 25px;
@@ -1283,7 +1297,7 @@ details h4 {
     gap: 16px;
   }
   .detail-tabs button {
-    font-size: 10px;
+    font-size: 0.75rem;
   }
   .form-row {
     grid-template-columns: 1fr;
@@ -1299,11 +1313,11 @@ details h4 {
     padding: 30px;
   }
   .login .brand {
-    font-size: 34px;
+    font-size: 2.25rem;
     gap: 9px;
   }
   .login h1 {
-    font-size: 43px;
+    font-size: 2.8125rem;
   }
   .desktop {
     display: none;
@@ -1313,6 +1327,6 @@ details h4 {
     gap: 10px;
   }
   .document-card h3 {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
 }
