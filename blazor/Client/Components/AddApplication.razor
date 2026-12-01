@@ -1,0 +1,33 @@
+@inject Workspace State
+@implements IAsyncDisposable
+
+<div class="overlay">
+    <dialog class="modal" open aria-modal="true" aria-labelledby="add-title">
+        <button class="close" aria-label="Close" @onclick="CloseDialog"><Icon Name="close" /></button>
+        <div class="eyebrow">A NEW POSSIBILITY</div><h2 id="add-title">Every chapter starts somewhere.</h2><p>Save the details. Keep the possibilities in one place.</p>
+        <EditForm Model="draft" OnValidSubmit="Save">
+            <DataAnnotationsValidator /><ValidationSummary />
+            <fieldset disabled="@State.Busy">
+                <div class="form-row"><label>Company <InputText @bind-Value="draft.Company" maxlength="120" required placeholder="e.g. Notion" /></label><label>Job title <InputText @bind-Value="draft.Role" maxlength="160" required placeholder="e.g. Product Designer" /></label></div>
+                <div class="form-row"><label>Location <InputText @bind-Value="draft.Location" maxlength="160" placeholder="e.g. London · Hybrid" /></label><label>Status <InputSelect @bind-Value="draft.Status">@foreach (var stage in Workspace.Stages) { <option>@stage</option> }</InputSelect></label></div>
+                <label>Job link <InputText type="url" @bind-Value="draft.Url" maxlength="2000" placeholder="https://…" /></label>
+                <label>Job description <InputTextArea @bind-Value="draft.Description" rows="5" maxlength="18000" placeholder="Paste the job description to tailor your documents later…" /></label>
+                <label>Private notes <InputTextArea @bind-Value="draft.Notes" rows="2" maxlength="6000" /></label>
+                @if (State.Error.Length > 0) { <p role="alert" class="error">@State.Error</p> }
+                <button type="submit" class="primary full" disabled="@State.Busy"><Icon Name="@(State.Busy ? "loader" : "plus")" Class="@(State.Busy ? "spin" : "")" /> Save application</button>
+            </fieldset>
+        </EditForm>
+    </dialog>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+    private readonly ApplicationDraft draft = new();
+    private DotNetObjectReference<AddApplication>? receiver;
+    protected override void OnInitialized() => State.Changed += OnChanged;
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { receiver = DotNetObjectReference.Create(this); await State.FocusDialog(receiver); } }
+    private async Task Save() { if (await State.Run(() => State.Add(draft))) await OnClose.InvokeAsync(); }
+    [JSInvokable] public async Task CloseDialog() { if (!State.Busy) await OnClose.InvokeAsync(); }
+    public async ValueTask DisposeAsync() { State.Changed -= OnChanged; await State.CloseDialog(); receiver?.Dispose(); }
+}

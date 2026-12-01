@@ -1,0 +1,50 @@
+@inject Workspace State
+@implements IDisposable
+
+<section class="applications">
+    <div class="section-heading"><h2>Your applications <span>@State.Jobs.Count</span></h2><span class="muted">One step closer.</span></div>
+    <div class="table-tools">
+        <div class="filters">
+            @foreach (var stage in Filters) { <button class="@(State.Filter == stage ? "selected" : "")" @onclick="() => State.Filter = stage">@stage</button> }
+            <select aria-label="Filter all statuses" @bind="State.Filter"><option>All applications</option>@foreach (var stage in Workspace.Stages) { <option>@stage</option> }</select>
+        </div>
+        <label class="search"><Icon Name="search" Size="16" /><input aria-label="Search applications" placeholder="Search applications..." @bind="State.Search" @bind:event="oninput" /></label>
+    </div>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>COMPANY &amp; ROLE</th><th>LOCATION</th><th>STATUS</th><th>LAST UPDATED</th><th aria-label="Open application"></th></tr></thead>
+            <tbody>
+                @foreach (var job in State.PageJobs)
+                {
+                    <tr @key="job.Id" @onclick="() => OnOpen.InvokeAsync(job.Id)">
+                        <td><div class="company"><span class="company-logo logo-@(job.Company.FirstOrDefault() % 4)">@(job.Company[..Math.Min(1, job.Company.Length)].ToUpperInvariant())</span><div><button class="row-title" @onclick:stopPropagation @onclick="() => OnOpen.InvokeAsync(job.Id)">@job.Role</button><small>@job.Company</small></div></div></td>
+                        <td><span class="location">@(string.IsNullOrEmpty(job.Location) ? "Not specified" : job.Location)</span></td>
+                        <td><span class="status status-@job.Status.ToLowerInvariant()"><span></span>@job.Status</span></td>
+                        <td class="date">@job.UpdatedAt.ToLocalTime().ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</td>
+                        <td><Icon Name="chevron" Size="16" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (State.Count == 0)
+    {
+        <div class="empty"><Icon Name="briefcase" Size="28" /><h3>@(State.Jobs.Count > 0 ? "No matches just yet" : "Make room for your next opportunity")</h3><p>@(State.Jobs.Count > 0 ? "Try a different search or status." : "Add your first application to start keeping everything in one place.")</p>
+            @if (State.Jobs.Count == 0) { <div class="empty-actions"><button class="secondary" @onclick="OnAdd"><Icon Name="plus" Size="16" /> Add your first application</button>@if (State.Config.Local) { <button class="text-button" disabled="@State.Busy" @onclick="LoadSamples">Explore with examples <Icon Name="arrow" Size="16" /></button> }</div> }
+        </div>
+    }
+    <div class="table-footer">
+        <span role="status" aria-live="polite">Showing @(State.Count > 0 ? State.Start + 1 : 0)–@(State.Start + State.PageJobs.Count()) of @State.Count @(State.Count == 1 ? "application" : "applications")</span>
+        <nav class="pagination" aria-label="Application pagination"><button type="button" disabled="@(State.CurrentPage == 1)" @onclick="() => State.Page = State.CurrentPage - 1">Previous</button><span>Page @State.CurrentPage of @State.PageCount</span><button type="button" disabled="@(State.CurrentPage == State.PageCount)" @onclick="() => State.Page = State.CurrentPage + 1">Next</button></nav>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EventCallback<string> OnOpen { get; set; }
+    [Parameter] public EventCallback OnAdd { get; set; }
+    private static readonly string[] Filters = ["All applications", "Saved", "Applied", "Interview", "Offer", "Rejected", "Withdrawn"];
+    protected override void OnInitialized() => State.Changed += OnChanged;
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => State.Changed -= OnChanged;
+    private async Task LoadSamples() => await State.Run(State.LoadSamples);
+}

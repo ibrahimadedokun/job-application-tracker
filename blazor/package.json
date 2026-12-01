@@ -1,0 +1,32 @@
+{
+  "name": "folio-blazor",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:browser": "vite build",
+    "build": "npm run build:browser && node scripts/dotnet.mjs build Host/Folio.Host.csproj -c Release",
+    "publish": "npm run build:browser && node scripts/dotnet.mjs publish Host/Folio.Host.csproj -c Release -o .local/publish",
+    "test": "playwright test --config tests/playwright.config.js",
+    "test:published": "playwright test --config tests/playwright.publish.config.js",
+    "azure:check": "node infra/azure/check.mjs",
+    "azure:package": "node infra/azure/package.mjs",
+    "azure:publish": "pwsh -NoProfile -File infra/azure/publish.ps1",
+    "azure:test:package": "node --test infra/azure/tests/browser.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "docx": "^9.15.3",
+    "mammoth": "^1.13.0",
+    "oidc-client-ts": "^3.1.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "vite": "^6.1.0"
+  }
+}
