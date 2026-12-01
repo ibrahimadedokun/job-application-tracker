@@ -31,7 +31,7 @@ $previousToken = $env:SWA_CLI_DEPLOYMENT_TOKEN
 try {
     $secrets = Invoke-AzJson -Arguments @('staticwebapp', 'secrets', 'list', '--resource-group', $release.resource_group, '--name', $release.web_name)
     $env:SWA_CLI_DEPLOYMENT_TOKEN = $secrets.properties.apiKey
-    & npx --yes '@azure/static-web-apps-cli@2.1.0' deploy (Join-Path $Artifacts 'web') --env production --no-use-keychain
+    & npx --yes '@azure/static-web-apps-cli@2.1.0' deploy (Join-Path $Artifacts 'web') --swa-config-location (Join-Path $Artifacts 'web') --env production --no-use-keychain
     if ($LASTEXITCODE -ne 0) { throw 'Static Web App publishing failed.' }
 } finally {
     $env:SWA_CLI_DEPLOYMENT_TOKEN = $previousToken
