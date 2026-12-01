@@ -183,12 +183,12 @@ resource "aws_cloudwatch_log_group" "http" {
 }
 resource "aws_iam_role_policy" "api" {
   role = aws_iam_role.api.id
-  policy = jsonencode({ Version = "2012-10-17", Statement = [
+  policy = jsonencode({ Version = "2012-10-17", Statement = concat([
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.api.arn}:*" },
     { Effect = "Allow", Action = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], Resource = "*" },
     { Effect = "Allow", Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query"], Resource = aws_dynamodb_table.applications.arn },
     { Effect = "Allow", Action = ["bedrock:InvokeModel"], Resource = local.model_resources }
-  ] })
+  ], var.account_ledger == "" ? [] : [{ Effect = "Allow", Action = ["dynamodb:GetItem", "dynamodb:PutItem"], Resource = "arn:aws:dynamodb:${var.region}:${var.account_id}:table/${var.account_ledger}" }]) })
   lifecycle {
     precondition {
       condition     = !strcontains(var.model_id, "inference-profile/") || length(var.extra_model_arns) > 0
@@ -207,7 +207,7 @@ resource "aws_lambda_function" "api" {
   timeout          = 30
   tracing_config { mode = "Active" }
   reserved_concurrent_executions = 5
-  environment { variables = { TABLE_NAME = aws_dynamodb_table.applications.name, BEDROCK_MODEL_ID = var.model_id } }
+  environment { variables = { ACCOUNT_LEDGER_TABLE = var.account_ledger, TABLE_NAME = aws_dynamodb_table.applications.name, BEDROCK_MODEL_ID = var.model_id } }
   depends_on = [aws_iam_role_policy.api]
 }
 resource "aws_apigatewayv2_api" "api" {

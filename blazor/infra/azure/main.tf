@@ -156,6 +156,7 @@ resource "azapi_resource" "api" {
           AZURE_CLIENT_ID                  = azapi_resource.identity.output.properties.clientId
           ENTRA_TENANT_ID                  = var.tenant_id
           ENTRA_CLIENT_ID                  = azuread_application_registration.browser.client_id
+          ACCOUNT_LEDGER_URL               = var.account_ledger
           AZURE_STORAGE_ACCOUNT_URL        = "https://${local.storage_name}.blob.core.windows.net"
           AZURE_STORAGE_CONTAINER          = "applications"
           AWS_REGION                       = var.aws_region

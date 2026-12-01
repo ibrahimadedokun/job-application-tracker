@@ -102,6 +102,8 @@ The optional profile holds a display name and a career headline. It uses the sam
 
 AWS-only uses Cognito and API Gateway JWT verification, with the verified subject as owner. Cognito supports verified-email self-registration. Entra-backed installations accept invited guests subject to tenant policy. [Onboarding](deployment/onboarding.md) Azure-only uses the same Entra and Blob adapters as combo, with a managed identity calling a version-pinned Foundry prompt agent.
 
+The optional [account closure workflow](operations/account-closure.md) uses a separate durable ledger for activity, pending operations, and erasure tombstones. A scheduled worker enforces approved inactivity rules, revokes app access, erases records and reconciles restored data.
+
 ## Document lifecycle
 
 1. The browser extracts plain text from TXT, Markdown, PDF or DOCX. Original binary uploads stay in the browser; scanned PDFs require unsupported OCR.
@@ -156,7 +158,7 @@ Bedrock and STS use one SDK attempt. Lambda has a 30-second timeout behind a 29-
 
 Azure storage uses private containers, identity-based access, Standard LRS and seven-day blob/container soft deletion; versioning is disabled. AWS uses private S3 hosting and encrypted DynamoDB with point-in-time recovery. Infrastructure deletion guards and storage locks reduce accidental removal; they do not replace backups or application authorization.
 
-AWS emits structured logs, CloudWatch metrics and sampled Lambda X-Ray traces. Azure sends Function diagnostics to Log Analytics, with application-level trace correlation. See the [observability runbook](operations/observability.md) for coverage and retention. Per-user quotas, durable jobs, automated account erasure and recovery drills remain [future work](future-system-design.md). Optional budget alerts do not cap spending.
+AWS emits structured logs, CloudWatch metrics and sampled Lambda X-Ray traces. Azure sends Function diagnostics to Log Analytics, with application-level trace correlation. See the [observability runbook](operations/observability.md) for coverage and retention. Per-user quotas, durable jobs, recovery drills remain [future work](future-system-design.md). Optional budget alerts do not cap spending.
 
 See [validation status](validation.md) for completed checks and outstanding authenticated live tests. No production availability or latency objective has been established.
 

@@ -1,13 +1,24 @@
 import { createStore } from "./store.mjs";
 import { createApi as createApplication } from "./application.mjs";
 import { createBedrockGenerator } from "./bedrock.mjs";
+import { accountLifecycle } from "./accounts.mjs";
 export function createApi({
   store = createStore(),
   generate = createBedrockGenerator(),
 } = {}) {
   return createApplication({ store, generate });
 }
-const api = createApi();
+const store = createStore();
+const ledgerTable = process.env.ACCOUNT_LEDGER_TABLE;
+if (ledgerTable && ledgerTable === process.env.TABLE_NAME)
+  throw new Error("Use a separate account ledger table.");
+const api = createApplication({
+  store,
+  generate: createBedrockGenerator(),
+  accounts:
+    ledgerTable &&
+    accountLifecycle({ store, ledger: createStore({ table: ledgerTable }) }),
+});
 export async function handler(event) {
   let body;
   try {
@@ -31,6 +42,7 @@ export async function handler(event) {
     path: event.rawPath,
     body,
     requestId: event.requestContext.requestId,
+    authTime: event.requestContext.authorizer?.jwt?.claims?.auth_time,
     user: event.requestContext.authorizer?.jwt?.claims?.sub,
   });
   return {

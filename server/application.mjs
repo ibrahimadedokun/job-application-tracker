@@ -15,14 +15,48 @@ const publicProfile = (record) =>
     ? { displayName: record.displayName, headline: record.headline }
     : null;
 
-export function createApi({ store, generate } = {}) {
-  return observeRequest(async function api({ method, path, body, user }, span) {
+export function createApi({ store, generate, accounts } = {}) {
+  return observeRequest(async function api(
+    { method, path, body, user, authTime },
+    span,
+  ) {
     const response = (status, data) => ({ status, body: data });
     if (!user)
       return response(401, {
         error: "Sign in to access your private workspace.",
       });
     try {
+      if (path === "/api/account/closure") {
+        const recentSignIn =
+          Boolean(authTime) &&
+          Number.isFinite(Number(authTime)) &&
+          Date.now() / 1000 - Number(authTime) <= 300 &&
+          Number(authTime) - Date.now() / 1000 <= 30;
+        if (method === "GET") {
+          const state = accounts && (await accounts.read(user));
+          return response(200, {
+            enabled: Boolean(accounts),
+            pending: ["closing", "erasing", "closed"].includes(state?.phase),
+            recentSignIn,
+          });
+        }
+        if (!accounts)
+          return response(404, { error: "Account closure is unavailable." });
+        if (method !== "POST")
+          return response(405, { error: "Method not allowed." });
+        if (!recentSignIn)
+          return response(403, {
+            error: "Sign in again before requesting closure.",
+          });
+        if (body?.confirmation !== "DELETE")
+          return response(400, {
+            error: "Type DELETE to confirm account closure.",
+          });
+        await accounts.request(user);
+        return response(202, { pending: true });
+      }
+      if (accounts && !(await accounts.access(user)))
+        return response(410, { error: "This account is closing or closed." });
       if (Buffer.byteLength(JSON.stringify(body || {})) > 90000)
         return response(413, { error: "Request too large." });
       if (path === "/api/profile") {

@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
@@ -5,6 +6,7 @@ import {
   PutCommand,
   DeleteCommand,
   QueryCommand,
+  ScanCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import path from "node:path";
@@ -17,12 +19,16 @@ export function createStore({
   const key = (user, id) =>
     id === "profile"
       ? { pk: `PROFILE#${user}`, sk: "PROFILE" }
-      : { pk: `USER#${user}`, sk: `JOB#${id}` };
+      : id === "account"
+        ? { pk: `ACCOUNT#${user}`, sk: "ACCOUNT" }
+        : { pk: `USER#${user}`, sk: `JOB#${id}` };
   const file = (user, id) =>
     path.join(
       directory,
       encodeURIComponent(user),
-      id === "profile" ? path.join("profile", "details.json") : `${id}.json`,
+      id === "profile" || id === "account"
+        ? path.join(id, "details.json")
+        : `${id}.json`,
     );
   const strip = (item) => {
     if (!item) return null;
@@ -30,6 +36,75 @@ export function createStore({
     return data;
   };
   return {
+    async *accounts() {
+      let cursor;
+      do {
+        const page = await database.send(
+          new ScanCommand({
+            TableName: table,
+            FilterExpression: "sk = :kind",
+            ExpressionAttributeValues: { ":kind": "ACCOUNT" },
+            ExclusiveStartKey: cursor,
+          }),
+        );
+        for (const record of page.Items || []) yield strip(record);
+        cursor = page.LastEvaluatedKey;
+      } while (cursor);
+    },
+    async reconcile(isClosed) {
+      let cursor;
+      do {
+        const page = await database.send(
+          new ScanCommand({
+            TableName: table,
+            ProjectionExpression: "pk, sk",
+            ConsistentRead: true,
+            ExclusiveStartKey: cursor,
+          }),
+        );
+        for (const { pk, sk } of page.Items || []) {
+          if (!pk.startsWith("USER#") && !pk.startsWith("PROFILE#")) continue;
+          const hash = createHash("sha256")
+            .update(pk.slice(pk.indexOf("#") + 1))
+            .digest("hex");
+          if (await isClosed(hash))
+            await database.send(
+              new DeleteCommand({ TableName: table, Key: { pk, sk } }),
+            );
+        }
+        cursor = page.LastEvaluatedKey;
+      } while (cursor);
+    },
+    async purge(user) {
+      if (!table) {
+        const { rm } = await import("node:fs/promises");
+        for (const job of await this.list(user))
+          await this.remove(user, job.id);
+        await rm(file(user, "profile"), { force: true });
+        return;
+      }
+      let cursor;
+      do {
+        const result = await database.send(
+          new QueryCommand({
+            TableName: table,
+            KeyConditionExpression: "pk = :pk",
+            ExpressionAttributeValues: { ":pk": `USER#${user}` },
+            ProjectionExpression: "pk, sk",
+            ExclusiveStartKey: cursor,
+            ConsistentRead: true,
+          }),
+        );
+        for (const { pk, sk } of result.Items || [])
+          await database.send(
+            new DeleteCommand({ TableName: table, Key: { pk, sk } }),
+          );
+        cursor = result.LastEvaluatedKey;
+      } while (cursor);
+      await this.remove(user, "profile");
+      if ((await this.list(user)).length || (await this.get(user, "profile")))
+        throw new Error("Workspace erasure verification found active data.");
+    },
     async list(user) {
       if (table) {
         let items = [],
@@ -115,7 +190,7 @@ export function createStore({
         recursive: true,
         mode: 0o700,
       });
-      const tmp = file(user, job.id) + ".tmp";
+      const tmp = file(user, job.id) + "." + randomUUID() + ".tmp";
       await writeFile(tmp, JSON.stringify(job), { mode: 0o600 });
       await rename(tmp, file(user, job.id));
     },

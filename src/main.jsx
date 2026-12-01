@@ -61,6 +61,11 @@ async function request(path, options = {}) {
     headers: {
       "Content-Type": "application/json",
       ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}),
+      ...(path === "/api/account/closure" &&
+      config.provider === "azure" &&
+      user?.id_token
+        ? { "X-Folio-Sign-In-Proof": user.id_token }
+        : {}),
     },
   });
   if (!res.ok) {
@@ -196,6 +201,97 @@ function PrivacyLink() {
       Privacy notice
     </a>
   ) : null;
+}
+
+function AccountClosure({ onClosed }) {
+  const [status, setStatus] = useState(null);
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    let active = true;
+    request("/api/account/closure").then(
+      (result) => {
+        if (active) setStatus(result);
+      },
+      (failure) => {
+        if (active) setError(failure.message);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (status && !status.enabled) return null;
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setPending(true);
+    try {
+      if (!status.recentSignIn) {
+        await manager.signinRedirect({
+          prompt: "login",
+          max_age: 1,
+          extraQueryParams:
+            config.provider === "azure"
+              ? {
+                  claims: JSON.stringify({
+                    id_token: { auth_time: { essential: true } },
+                  }),
+                }
+              : undefined,
+        });
+        return;
+      }
+      await request("/api/account/closure", {
+        method: "POST",
+        body: JSON.stringify({ confirmation }),
+      });
+      await onClosed();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <section className="danger-zone" aria-label="Account closure">
+      {error && <p role="alert">{error}</p>}
+      {status?.pending ? (
+        <p>Account closure has been requested.</p>
+      ) : (
+        status?.enabled && (
+          <form onSubmit={submit}>
+            <h2>Delete account</h2>
+            <p>
+              This removes your profile, applications and documents. Export your
+              data first. Recovery copies expire under the privacy notice.
+            </p>
+            {status.recentSignIn && (
+              <label>
+                Type DELETE to confirm
+                <input
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+            )}
+            <button
+              className="danger"
+              disabled={
+                pending || (status.recentSignIn && confirmation !== "DELETE")
+              }
+            >
+              {status.recentSignIn
+                ? "Request account deletion"
+                : "Sign in again to delete account"}
+            </button>
+          </form>
+        )
+      )}
+    </section>
+  );
 }
 
 function App() {
@@ -714,6 +810,16 @@ function App() {
                 <Download size={16} /> Export my data
               </button>
               <PrivacyLink />
+              <AccountClosure
+                onClosed={async () => {
+                  setJobs([]);
+                  setProfile(null);
+                  setProfileForm(null);
+                  setSigned(false);
+                  setError("Account closure has been requested.");
+                  await signOut();
+                }}
+              />
             </section>
           ) : tab === "Documents" ? (
             <section className="documents">

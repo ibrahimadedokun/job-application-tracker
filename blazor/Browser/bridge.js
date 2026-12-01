@@ -50,6 +50,11 @@ export async function request(path, method = "GET", body = null) {
     headers: {
       "Content-Type": "application/json",
       ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}),
+      ...(path === "/api/account/closure" &&
+      config.provider === "azure" &&
+      user?.id_token
+        ? { "X-Folio-Sign-In-Proof": user.id_token }
+        : {}),
     },
     ...(body === null ? {} : { body: JSON.stringify(body) }),
   });
@@ -60,8 +65,23 @@ export async function request(path, method = "GET", body = null) {
   }
   return response.status === 204 ? null : response.json();
 }
-export function signIn() {
-  return manager.signinRedirect();
+export function signIn(fresh = false) {
+  return manager.signinRedirect(
+    fresh
+      ? {
+          prompt: "login",
+          max_age: 1,
+          extraQueryParams:
+            config.provider === "azure"
+              ? {
+                  claims: JSON.stringify({
+                    id_token: { auth_time: { essential: true } },
+                  }),
+                }
+              : undefined,
+        }
+      : undefined,
+  );
 }
 export async function signOut() {
   if (config.provider === "azure") return manager.signoutRedirect();

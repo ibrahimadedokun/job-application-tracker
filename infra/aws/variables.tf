@@ -55,3 +55,13 @@ variable "privacy_url" {
     error_message = "Use an HTTPS privacy notice URL."
   }
 }
+
+variable "account_ledger" {
+  type        = string
+  default     = ""
+  description = "Separate account closure ledger endpoint or table. Empty disables closure."
+  validation {
+    condition     = var.account_ledger == "" || can(regex("^[A-Za-z0-9_.-]{3,255}$", var.account_ledger))
+    error_message = "Use the appropriate account ledger destination for this deployment."
+  }
+}

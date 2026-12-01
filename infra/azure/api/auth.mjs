@@ -17,7 +17,7 @@ export function createAuthenticate({
         `https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`,
       ),
     );
-  return async (authorization) => {
+  return async (authorization, { details = false, proof } = {}) => {
     const token = authorization?.match(/^Bearer (\S+)$/i)?.[1];
     if (!token) return null;
     try {
@@ -34,7 +34,22 @@ export function createAuthenticate({
         typeof payload.oid !== "string"
       )
         return null;
-      return `${payload.tid}:${payload.oid}`;
+      const user = `${payload.tid}:${payload.oid}`;
+      if (!details) return user;
+      if (!proof) return { user, authTime: payload.auth_time };
+      try {
+        const { payload: signIn } = await jwtVerify(proof, keys, {
+          issuer,
+          audience: clientId,
+          algorithms: ["RS256"],
+          requiredClaims: ["exp", "iat", "tid", "oid", "auth_time"],
+        });
+        if (signIn.tid === payload.tid && signIn.oid === payload.oid)
+          return { user, authTime: signIn.auth_time };
+      } catch {
+        // An invalid proof grants no additional privileges.
+      }
+      return { user };
     } catch {
       return null;
     }

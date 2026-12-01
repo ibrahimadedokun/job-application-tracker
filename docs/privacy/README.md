@@ -33,7 +33,7 @@ Profiles and exports are private. Owner keys and hashed Blob prefixes are pseudo
 4. For erasure or closure, establish lawful exceptions, revoke sessions and block further sign-in, and allow in-flight writes to finish or be stopped. Use the authorized, audited operational workflow to remove active application records and the profile for the verified owner, then verify the namespace is empty. In DynamoDB, applications use `USER#<sub>` and the profile uses `PROFILE#<sub>`. In Blob Storage, applications use the SHA-256 prefix of `tenantId:objectId` and the profile uses `profiles/<hash>/profile.json`. Remove or deprovision the sign-in account where permitted. Never delete a guest's unrelated resources or provider account.
 5. Follow the approved timetable for recovery copies, logging and processor-held data. Apply deletion markers or an equivalent restore procedure outside of the restored data before restoring public access. Record completion, exceptions, and any residual expiry date.
 
-The repository has per-record deletion, profile clearing and export. Full account erasure is an operator process. It needs a verified runbook, qualified operator access and rehearsal in staging. [Privacy notice template](notice-template.md) · [Launch gates](../validation.md)
+The repository has per-record deletion, profile clearing and export. Deployments can enable [automated account closure](../operations/account-closure.md) for user requests, verified support requests and approved inactivity rules. It needs a verified runbook, qualified operator access and rehearsal in staging. [Privacy notice template](notice-template.md) · [Launch gates](../validation.md)
 
 ## Reference guidance
 

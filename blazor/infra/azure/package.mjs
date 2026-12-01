@@ -6,9 +6,13 @@ import { dotnet } from "../../scripts/dotnet.mjs";
 
 export const blazorRoot = fileURLToPath(new URL("../../", import.meta.url));
 export const sharedApiSources = new Map(
-  ["application.mjs", "bedrock.mjs", "core.mjs", "telemetry.mjs"].map(
-    (file) => [file, resolve(blazorRoot, "../server", file)],
-  ),
+  [
+    "accounts.mjs",
+    "application.mjs",
+    "bedrock.mjs",
+    "core.mjs",
+    "telemetry.mjs",
+  ].map((file) => [file, resolve(blazorRoot, "../server", file)]),
 );
 export const artifacts = resolve(blazorRoot, ".local/azure");
 const here = dirname(fileURLToPath(import.meta.url));

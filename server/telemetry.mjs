@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
 const routes = [
+  [/^\/api\/account\/closure$/, "account-closure"],
   [/^\/api\/profile$/, "profile"],
   [/^\/api\/export$/, "export"],
   [/^\/api\/jobs$/, "jobs"],

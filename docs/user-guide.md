@@ -33,6 +33,7 @@ Keep the sign-in page and verification code private. On shared devices, select *
 - **Export my data** in **Profile** downloads a JSON file containing your profile, applications, status history and saved document text. A spreadsheet or text editor can open parts of the file, but JSON is intended for data transfer and inspection. Keep it somewhere private.
 - **Remove profile details** clears your display name and headline from the active workspace. You can still sign in and use your applications.
 - To remove a job and its documents, open it, choose **Delete application & documents**, then confirm. Export or download anything you want to keep first. The operator's notice explains how long recovery copies last.
+- If **Delete account** is available in **Profile**, export your data first. Sign in again if asked, return to **Profile**, and type **DELETE** to confirm. Folio blocks workspace access immediately and sends a confirmation after erasure. If you receive an inactivity warning and want to keep the account, sign in and open your workspace before the grace period ends.
 - To close your sign-in account or request access, correction or erasure beyond these controls, use the contact in the **Privacy notice**. The operator will verify your identity. Do not send your password, verification code, or CV to prove who you are.
 
 ## When something goes wrong
