@@ -45,6 +45,8 @@ The default combo configuration uses Azure **East US 2** and **Claude Haiku 4.5*
 
 Start with the [deployment guide](infra/README.md). Do not overwrite an existing `deployment.json` or apply a new installation over existing resources.
 
+The combo example is [infra/environments/combo.dev.example.json](infra/environments/combo.dev.example.json). If your existing combo installation's local configuration or state is missing, use the [code publication recovery procedure](infra/README.md#missing-configuration-on-an-existing-combo-installation) to deploy updates to its current Azure resources.
+
 ## Documentation
 
 - [Current system design](docs/architecture.md): components, trust boundaries, data lifecycle, decisions, trade-offs and limitations.

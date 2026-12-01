@@ -18,6 +18,7 @@
     "infra:output": "node infra/cli.mjs output",
     "deploy": "npm test && npm run build && node infra/cli.mjs apply",
     "deploy:publish": "npm run build && node infra/cli.mjs publish",
+    "deploy:recover": "pwsh -NoProfile -File infra/combo/recover.ps1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "npm run build && playwright test",

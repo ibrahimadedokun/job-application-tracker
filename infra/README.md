@@ -35,6 +35,25 @@ npm run deploy -- --config deployment.json
 
 Only authenticate to the clouds used by the selected target. Keep existing configuration and state when updating an installation. `deployment.json` is ignored by Git.
 
+### Missing configuration on an existing combo installation
+
+The tracked example is [infra/environments/combo.dev.example.json](environments/combo.dev.example.json), relative to the repository root. `deployment.json` is a private local file and is intentionally absent from a fresh clone. Run deployment commands from the repository root, outside `blazor`.
+
+If the installation already exists but its configuration or Terraform state is unavailable, recover public publishing metadata from Azure and publish code to the existing resources:
+
+```powershell
+az login --tenant YOUR-EXISTING-TENANT-ID
+az account set --subscription YOUR-EXISTING-SUBSCRIPTION-ID
+npm ci
+npm run deploy:recover -- -ResourceGroup folio-dev-combo
+# Test, build, verify packages, then publish the existing API and React site:
+npm run deploy:recover -- -ResourceGroup folio-dev-combo -Publish
+```
+
+The command reads the selected subscription's resource group and live Function settings. It requires exactly one Static Web App and one combo Function, and writes only public deployment outputs and runtime config under `.local/recovered/<subscription>/<resource-group>/`. It does not require an operator AWS session, create infrastructure, change Function settings, reconstruct Terraform state or create `deployment.json`. The deployed Function retains its managed-identity AWS federation.
+
+Restore the original `deployment.json`, backend configuration and Terraform state from their secure backup before planning or applying infrastructure updates. Copying the example into an empty state directory does not recover an existing installation. Keep the original budget start date, account/region identifiers and backend when restoring configuration.
+
 | Command                                              | Behavior                                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run check`                                      | Application tests, frontend build, mocked Terraform and package verification; no cloud deployment         |
