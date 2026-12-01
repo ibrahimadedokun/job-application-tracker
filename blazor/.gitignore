@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+node_modules/
+.local/
+test-results/
+Client/wwwroot/interop/
+Client/wwwroot/lib/
+Client/wwwroot/css/
+Client/wwwroot/sample-data/
+Client/wwwroot/favicon.png
+Client/wwwroot/icon-192.png
+
