@@ -232,3 +232,12 @@ resource "azapi_resource" "budget" {
     } }
   } }
 }
+
+module "observability" {
+  source            = "../modules/azure-observability"
+  name              = "${local.prefix}-operations"
+  resource_group_id = azapi_resource.group.id
+  function_id       = azapi_resource.api.id
+  region            = var.region
+  tags              = local.tags
+}

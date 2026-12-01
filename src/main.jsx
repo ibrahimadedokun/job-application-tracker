@@ -21,6 +21,7 @@ import {
   Building2,
   ExternalLink,
   LoaderCircle,
+  UserRound,
   Leaf,
 } from "lucide-react";
 import "@fontsource/dm-sans/latin-400.css";
@@ -138,10 +139,12 @@ function getPageHeading(tab) {
   const headings = {
     Overview: "Your next chapter, organised.",
     Documents: "Your story, thoughtfully told.",
+    Profile: "Your profile",
   };
   return headings[tab] || "Good things are in progress.";
 }
 function getPageDescription(tab) {
+  if (tab === "Profile") return "Personalise your private workspace.";
   if (tab === "Documents")
     return "Every tailored CV and cover letter, saved with its opportunity.";
   return "A little structure for the big things ahead. You’ve got this.";
@@ -185,10 +188,22 @@ const samples = [
       "Help make money work for everyone through clear and accessible product design. Collaborate with researchers and engineers to create inclusive digital banking experiences.",
   },
 ];
+const emptyProfile = { displayName: "", headline: "" };
+
+function PrivacyLink() {
+  return config?.privacyUrl ? (
+    <a href={config.privacyUrl} target="_blank" rel="noreferrer">
+      Privacy notice
+    </a>
+  ) : null;
+}
+
 function App() {
   const [ready, setReady] = useState(false),
     [signed, setSigned] = useState(false),
     [jobs, setJobs] = useState([]),
+    [profile, setProfile] = useState(null),
+    [profileForm, setProfileForm] = useState(null),
     [tab, setTab] = useState("Overview"),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All applications"),
@@ -238,6 +253,9 @@ function App() {
           manager.events.addAccessTokenExpired(() => {
             setSigned(false);
             setJobs([]);
+            setProfile(null);
+            setProfileForm(null);
+            setTab("Overview");
             setSelected(null);
             setModal(false);
             setError("Your session has expired. Sign in again to continue.");
@@ -265,6 +283,19 @@ function App() {
       }
     })();
   }, []);
+  useEffect(() => {
+    if (!signed) return;
+    let active = true;
+    void request("/api/profile").then(
+      (current) => {
+        if (active) setProfile(current);
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [signed]);
   const perform = async (fn) => {
     setError("");
     setBusy(true);
@@ -275,6 +306,32 @@ function App() {
     } finally {
       setBusy(false);
     }
+  };
+  const exportData = async () => {
+    download(
+      "folio-export.json",
+      JSON.stringify(await request("/api/export"), null, 2),
+      "application/json",
+    );
+  };
+  const openProfile = () => {
+    setTab("Profile");
+    setProfileForm(null);
+    void perform(async () => {
+      const current = await request("/api/profile");
+      setProfile(current);
+      setProfileForm(current || emptyProfile);
+    });
+  };
+  const signOut = async () => {
+    if (config.provider === "azure") {
+      await manager.signoutRedirect();
+      return;
+    }
+    await manager.removeUser();
+    location.assign(
+      `${config.logoutUrl}?client_id=${encodeURIComponent(config.clientId)}&logout_uri=${encodeURIComponent(location.origin + "/")}`,
+    );
   };
   const save = (e) => {
     e.preventDefault();
@@ -388,9 +445,13 @@ function App() {
             disabled={!manager || busy}
             onClick={() => void perform(() => manager.signinRedirect())}
           >
-            Sign in securely <ArrowRight size={17} />
+            {config?.logoutUrl
+              ? "Sign in or create an account"
+              : "Sign in securely"}{" "}
+            <ArrowRight size={17} />
           </button>
         )}
+        <PrivacyLink />
         <span className="secure">
           <ShieldCheck size={16} /> Private by design. Yours to control.
         </span>
@@ -411,11 +472,13 @@ function App() {
             ["Overview", LayoutDashboard],
             ["Applications", BriefcaseBusiness],
             ["Documents", FileText],
+            ["Profile", UserRound],
           ].map(([name, Icon]) => (
             <button
               key={name}
               className={tab === name ? "nav active" : "nav"}
-              onClick={() => setTab(name)}
+              aria-current={tab === name ? "page" : undefined}
+              onClick={name === "Profile" ? openProfile : () => setTab(name)}
             >
               <Icon size={19} />
               {name}
@@ -446,47 +509,25 @@ function App() {
           <span>
             <ShieldCheck size={17} /> Your data, your control
           </span>
-          <button
-            onClick={() =>
-              void perform(async () =>
-                download(
-                  "folio-export.json",
-                  JSON.stringify(await request("/api/export"), null, 2),
-                  "application/json",
-                ),
-              )
-            }
-          >
+          <button onClick={() => void perform(exportData)}>
             <Download size={16} />
             Export my data
           </button>
           <div className="profile">
-            <div className="avatar">{config.local ? "D" : "Y"}</div>
+            <div className="avatar">
+              {profile?.displayName?.[0]?.toUpperCase() ||
+                (config.local ? "D" : "Y")}
+            </div>
             <div>
-              <b>{config.local ? "Demo workspace" : "Your workspace"}</b>
+              <b>
+                {profile?.displayName ||
+                  (config.local ? "Demo workspace" : "Your workspace")}
+              </b>
               <small>
-                {config.local ? "Local development" : "Private account"}
+                {profile?.headline ||
+                  (config.local ? "Local development" : "Private account")}
               </small>
             </div>
-            {manager && (
-              <button
-                aria-label="Sign out"
-                onClick={() =>
-                  void perform(async () => {
-                    if (config.provider === "azure") {
-                      await manager.signoutRedirect();
-                      return;
-                    }
-                    await manager.removeUser();
-                    location.assign(
-                      `${config.logoutUrl}?client_id=${encodeURIComponent(config.clientId)}&logout_uri=${encodeURIComponent(location.origin + "/")}`,
-                    );
-                  })
-                }
-              >
-                <LogOut size={17} />
-              </button>
-            )}
           </div>
         </div>
       </aside>
@@ -496,10 +537,23 @@ function App() {
             Workspace <ChevronRight size={14} />
             <b>{tab}</b>
           </div>
-          <span className="private">
-            <span />
-            {getWorkspaceLabel(config.local, config.demo)}
-          </span>
+          <div className="account-actions">
+            <span className="private">
+              <span />
+              {getWorkspaceLabel(config.local, config.demo)}
+            </span>
+            {manager && (
+              <button
+                type="button"
+                className="secondary"
+                aria-label="Sign out"
+                disabled={busy}
+                onClick={() => void perform(signOut)}
+              >
+                <LogOut size={17} /> Sign out
+              </button>
+            )}
+          </div>
         </header>
         <main className="content">
           <div className="page-heading">
@@ -508,9 +562,11 @@ function App() {
               <h1>{getPageHeading(tab)}</h1>
               <p>{getPageDescription(tab)}</p>
             </div>
-            <button className="primary" onClick={() => setModal(true)}>
-              <Plus size={18} /> Add application
-            </button>
+            {tab !== "Profile" && (
+              <button className="primary" onClick={() => setModal(true)}>
+                <Plus size={18} /> Add application
+              </button>
+            )}
           </div>
           {error && (
             <div role="alert" className="error">
@@ -581,7 +637,85 @@ function App() {
               </section>
             </>
           )}
-          {tab === "Documents" ? (
+          {tab === "Profile" ? (
+            <section className="profile-settings" aria-label="Profile settings">
+              {profileForm && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void perform(async () => {
+                      const updated = await request("/api/profile", {
+                        method: "PATCH",
+                        body: JSON.stringify(profileForm),
+                      });
+                      setProfile(updated);
+                      setProfileForm(updated);
+                      notify("Profile saved");
+                    });
+                  }}
+                >
+                  <label>
+                    Display name
+                    <input
+                      value={profileForm.displayName}
+                      required
+                      maxLength={80}
+                      onChange={(event) =>
+                        setProfileForm({
+                          ...profileForm,
+                          displayName: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Career headline <small>Optional</small>
+                    <input
+                      value={profileForm.headline}
+                      maxLength={120}
+                      onChange={(event) =>
+                        setProfileForm({
+                          ...profileForm,
+                          headline: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <div className="account-actions">
+                    <button className="primary" disabled={busy}>
+                      Save profile
+                    </button>
+                    {profile && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void perform(async () => {
+                            await request("/api/profile", { method: "DELETE" });
+                            setProfile(null);
+                            setProfileForm(emptyProfile);
+                            notify("Profile details removed");
+                          })
+                        }
+                      >
+                        Remove profile details
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void perform(exportData)}
+              >
+                <Download size={16} /> Export my data
+              </button>
+              <PrivacyLink />
+            </section>
+          ) : tab === "Documents" ? (
             <section className="documents">
               {jobs.flatMap((j) =>
                 j.versions.map((v, i) => (
@@ -1113,8 +1247,8 @@ function Detail({ job, onClose, onUpdate, onDelete }) {
               {confirm ? (
                 <>
                   <p>
-                    Delete this application and every saved document? This
-                    cannot be undone.
+                    Delete this application and its documents from your
+                    workspace? You cannot restore them in Folio.
                   </p>
                   <button
                     className="danger"
@@ -1128,7 +1262,7 @@ function Detail({ job, onClose, onUpdate, onDelete }) {
                       })
                     }
                   >
-                    Delete permanently
+                    Confirm deletion
                   </button>
                   <button
                     className="text-button"

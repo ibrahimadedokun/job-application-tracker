@@ -135,6 +135,7 @@ resource "aws_cognito_user_pool" "users" {
       priority = 1
     }
   }
+  admin_create_user_config { allow_admin_create_user_only = false }
   deletion_protection = "ACTIVE"
   lifecycle { prevent_destroy = true }
 }
@@ -184,6 +185,7 @@ resource "aws_iam_role_policy" "api" {
   role = aws_iam_role.api.id
   policy = jsonencode({ Version = "2012-10-17", Statement = [
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.api.arn}:*" },
+    { Effect = "Allow", Action = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], Resource = "*" },
     { Effect = "Allow", Action = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query"], Resource = aws_dynamodb_table.applications.arn },
     { Effect = "Allow", Action = ["bedrock:InvokeModel"], Resource = local.model_resources }
   ] })
@@ -195,14 +197,15 @@ resource "aws_iam_role_policy" "api" {
   }
 }
 resource "aws_lambda_function" "api" {
-  function_name                  = "${local.prefix}-api"
-  role                           = aws_iam_role.api.arn
-  runtime                        = "nodejs22.x"
-  handler                        = "index.handler"
-  filename                       = data.archive_file.api.output_path
-  source_code_hash               = data.archive_file.api.output_base64sha256
-  memory_size                    = 512
-  timeout                        = 30
+  function_name    = "${local.prefix}-api"
+  role             = aws_iam_role.api.arn
+  runtime          = "nodejs22.x"
+  handler          = "index.handler"
+  filename         = data.archive_file.api.output_path
+  source_code_hash = data.archive_file.api.output_base64sha256
+  memory_size      = 512
+  timeout          = 30
+  tracing_config { mode = "Active" }
   reserved_concurrent_executions = 5
   environment { variables = { TABLE_NAME = aws_dynamodb_table.applications.name, BEDROCK_MODEL_ID = var.model_id } }
   depends_on = [aws_iam_role_policy.api]

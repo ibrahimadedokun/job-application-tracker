@@ -1,22 +1,92 @@
 # Current architecture
 
-Reviewed 19 November 2026. Folio is a React frontend and Node.js API with shared application rules and cloud-specific identity, storage and model adapters. The diagram describes the `combo` target; the [deployment guides](../infra/README.md) cover AWS-only and Azure-only alternatives.
+Folio provides a private job-search workspace through a React client or a Blazor WebAssembly client. Both use the same Node.js application rules. Deployment choices determine the identity provider, storage, AI adapter and hosting, and can have separate users and data.
 
-## Components
+## C4 level 1 — System context
 
 ```mermaid
 flowchart LR
-    Browser[React browser app] --> Web[Azure Static Web Apps]
-    Browser <-->|Authorization code and PKCE| Entra[Microsoft Entra]
-    Browser -->|API access token| API[Azure Function]
-    API -->|Owner-scoped JSON and conditional writes| Storage[Private Blob Storage]
-    API --> Identity[Azure managed identity]
-    Identity -->|Entra v1 token| STS[AWS STS]
-    STS -->|Temporary credentials| API
-    API -->|Consented document text| Bedrock[Bedrock Converse]
+    User["Job seeker · person"]
+    Operator["Service operator · person"]
+    Folio["Folio · software system"]
+    Identity["Identity provider · Cognito or Microsoft Entra"]
+    Model["AI service · Bedrock or Azure AI Foundry"]
+    Monitor["Operations services · CloudWatch/X-Ray or Azure Monitor"]
+    User -->|"Tracks applications, manages profile, requests drafts"| Folio
+    Operator -->|"Publishes configuration and handles support"| Folio
+    User -->|"Registers or signs in via hosted pages"| Identity
+    Folio -->|"Trusts verified identity and delegated access"| Identity
+    Folio -->|"Submits text for an explicitly requested draft"| Model
+    Folio -->|"Emits operational signals"| Monitor
+    Operator -->|"Investigates and responds"| Monitor
 ```
 
-Combo defaults to Azure East US 2 and Bedrock source region eu-west-2. Inference profiles can route to other processing regions. Services communicate over public HTTPS endpoints. The model integration calls Converse directly, without agent tools or retrieval.
+Employers are outside the system. Users decide where to send exported drafts.
+
+## C4 level 2 — Containers
+
+```mermaid
+flowchart LR
+    Person["Job seeker"]
+    IdP["Cognito or Entra"]
+    AI["Bedrock or Foundry"]
+    Observability["Cloud observability"]
+    subgraph Folio["Folio software system"]
+        Web["Static site host · serves app and public runtime configuration"]
+        UI["Browser client · React or Blazor WASM + JavaScript"]
+        API["HTTP API · Node.js Lambda or Azure Function"]
+        Store["Private application and profile store · DynamoDB or Azure Blob"]
+    end
+    Person -->|"Uses"| UI
+    Web -->|"Delivers frontend over HTTPS"| UI
+    UI <-->|"OIDC with PKCE"| IdP
+    UI -->|"HTTPS, bearer token and JSON"| API
+    API -->|"Owner-scoped read/write/delete"| Store
+    API -->|"Requests generation"| AI
+    API -->|"Emits request and dependency events"| Observability
+```
+
+The Blazor ASP.NET Core host serves the client for local development and can host the published static assets. Its demo proxy is enabled only in Development. The independent Blazor Azure target serves the WebAssembly assets statically and deploys a separate Azure Function, storage and identity. Its packager copies the canonical server modules into the Function artifact.
+
+## C4 level 3 — API components
+
+```mermaid
+flowchart LR
+    Client["Browser client"] --> Auth["HTTP and identity adapter · API Gateway JWT or Entra JWT validation"]
+    Auth --> Routes["Shared API router · applications, profiles, export and tailoring"]
+    Routes --> Rules["Validation and document rules · Zod schemas and prompt assembly"]
+    Routes --> Data["Storage adapters · DynamoDB, Blob, local files"]
+    Routes --> Generator["AI adapters · Bedrock, Foundry, demo"]
+    Routes --> Trace["Observability · request and dependency spans"]
+    Data --> Records["Private record store"]
+    Generator --> AI["Provider model"]
+    Trace --> Monitor["Cloud monitoring"]
+```
+
+Browser components handle navigation, OIDC, local file extraction, output preview and DOCX download. The HTTP adapter supplies the verified identity. The router never accepts an owner from the request body.
+
+## C4 level 4 — Shared API code
+
+```mermaid
+flowchart LR
+    Create["createApi · server/application.mjs"] --> Observe["observeRequest · telemetry.mjs"]
+    Create --> Normalise["makeJob, updateJob and profileSchema · core.mjs"]
+    Create --> Render["sourceSchema and resultSchema · core.mjs"]
+    Create --> Store["list, get, put and remove · injected storage adapter"]
+    Create --> Generate["generate · injected model adapter"]
+    Generate --> Prompt["promptFor · core.mjs"]
+```
+
+## Deployment view
+
+| Target       | Browser hosting and API                     | Identity and records                         | Inference                                                   |
+| ------------ | ------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| AWS          | CloudFront/private S3, API Gateway/Lambda   | Cognito and DynamoDB                         | Bedrock Converse                                            |
+| Azure        | Static Web Apps, Flex Functions             | Entra and Blob Storage                       | Foundry prompt agent                                        |
+| Combo        | Static Web Apps, Flex Functions             | Entra and Blob Storage                       | Bedrock Converse through Azure managed identity and AWS STS |
+| Blazor Azure | Static Web Apps, independent Flex Functions | Separate Entra registration and Blob Storage | Bedrock Converse through Azure managed identity and AWS STS |
+
+Combo defaults to Azure East US 2 and Bedrock source region eu-west-2. Inference profiles may route to other regions. Verify the complete data flow for the intended deployment. [Deployment guides](deployment/overview.md) · [Blazor deployment](deployment/blazor-azure.md)
 
 ## Identity and ownership
 
@@ -28,7 +98,9 @@ The verified owner is `tenant ID:object ID`. The Blob adapter hashes it into a p
 
 Combo uses a separate Entra registration for AWS federation. Its v1 app-only token is assigned to the Function's managed identity. AWS trust restricts issuer, audience and subject. Temporary STS credentials are cached in memory, refreshed five minutes before expiry, and shared across concurrent refreshes. No long-lived AWS credential is deployed.
 
-AWS-only uses Cognito and API Gateway JWT verification, with the verified subject as owner. Azure-only uses the same Entra and Blob adapters as combo, with a managed identity calling a version-pinned Foundry prompt agent.
+The optional profile holds a display name and a career headline. It uses the same verified owner, stays separate from the application list, and is included in the workspace export. No public directory exposes profiles.
+
+AWS-only uses Cognito and API Gateway JWT verification, with the verified subject as owner. Cognito supports verified-email self-registration. Entra-backed installations accept invited guests subject to tenant policy. [Onboarding](deployment/onboarding.md) Azure-only uses the same Entra and Blob adapters as combo, with a managed identity calling a version-pinned Foundry prompt agent.
 
 ## Document lifecycle
 
@@ -44,12 +116,13 @@ Bedrock permits at most one corrective call for invalid completed output, with a
 
 ## API and storage
 
-| Operation                  | Route                                         |
-| -------------------------- | --------------------------------------------- |
-| List/create applications   | `GET /api/jobs`, `POST /api/jobs`             |
-| Edit/delete an application | `PATCH /api/jobs/:id`, `DELETE /api/jobs/:id` |
-| Generate a version         | `POST /api/jobs/:id/tailor`                   |
-| Export the owner's records | `GET /api/export`                             |
+| Operation                      | Route                                                           |
+| ------------------------------ | --------------------------------------------------------------- |
+| List/create applications       | `GET /api/jobs`, `POST /api/jobs`                               |
+| Edit/delete an application     | `PATCH /api/jobs/:id`, `DELETE /api/jobs/:id`                   |
+| Generate a version             | `POST /api/jobs/:id/tailor`                                     |
+| Read, update, remove a profile | `GET /api/profile`, `PATCH /api/profile`, `DELETE /api/profile` |
+| Export the owner's records     | `GET /api/export`                                               |
 
 Each application contains metadata, a revision, status history and document versions. Blob creates use `If-None-Match`; updates compare the revision and write with the current ETag. DynamoDB uses conditional writes. Stale updates return 409. The local filesystem store is for single-user development and does not provide the cloud adapters' concurrency guarantees.
 
@@ -83,7 +156,7 @@ Bedrock and STS use one SDK attempt. Lambda has a 30-second timeout behind a 29-
 
 Azure storage uses private containers, identity-based access, Standard LRS and seven-day blob/container soft deletion; versioning is disabled. AWS uses private S3 hosting and encrypted DynamoDB with point-in-time recovery. Infrastructure deletion guards and storage locks reduce accidental removal; they do not replace backups or application authorization.
 
-AWS operational logs retain seven days. Azure templates do not provision Application Insights or a central log sink. Per-user quotas, durable jobs, account erasure and automated recovery drills remain [future work](future-system-design.md). Optional budget alerts do not cap spending.
+AWS emits structured logs, CloudWatch metrics and sampled Lambda X-Ray traces. Azure sends Function diagnostics to Log Analytics, with application-level trace correlation. See the [observability runbook](operations/observability.md) for coverage and retention. Per-user quotas, durable jobs, automated account erasure and recovery drills remain [future work](future-system-design.md). Optional budget alerts do not cap spending.
 
 See [validation status](validation.md) for completed checks and outstanding authenticated live tests. No production availability or latency objective has been established.
 
@@ -91,4 +164,4 @@ See [validation status](validation.md) for completed checks and outstanding auth
 
 - [Application routes](../server/application.mjs), [schemas and prompt](../server/core.mjs), [Bedrock adapter](../server/bedrock.mjs).
 - [JWT verification](../infra/azure/api/auth.mjs), [Blob adapter](../infra/azure/api/store.mjs), [federated credentials](../infra/combo/api/credentials.mjs).
-- [Combo resources](../infra/combo/main.tf), [AWS trust and model policy](../infra/combo/bedrock.tf), [deployment operations](../infra/README.md).
+- [Combo resources](../infra/combo/main.tf), [AWS trust and model policy](../infra/combo/bedrock.tf), [deployment operations](deployment/overview.md).

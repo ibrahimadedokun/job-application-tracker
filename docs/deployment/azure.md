@@ -1,6 +1,6 @@
 # Azure-only deployment
 
-Use [shared deployment operations](../README.md) with [azure.dev.example.json](../environments/azure.dev.example.json). This alternative uses Foundry for AI. For Azure hosting with Bedrock, use [combo](../combo/README.md).
+Use [shared deployment operations](overview.md) with [azure.dev.example.json](../../infra/environments/azure.dev.example.json). This alternative uses Foundry for AI. For Azure hosting with Bedrock, use [combo](combo.md).
 
 ## Resources and behavior
 
@@ -14,7 +14,7 @@ Use [shared deployment operations](../README.md) with [azure.dev.example.json](.
 | Permissions      | Managed identity; storage keys and Foundry local-key authentication disabled                       |
 | Protection       | Storage lock, seven-day blob/container soft deletion; storage/browser Terraform destruction guards |
 
-Shared JWT checks, ownership, conditional Blob writes and document limits are described in the [current design](../../docs/architecture.md). The Azure-only package uses Foundry rather than AWS runtime clients. No database server, private endpoint, API Management or Application Insights resource is provisioned.
+Shared JWT checks, ownership, conditional Blob writes and document limits are described in the [current design](../architecture.md). The Azure-only package uses Foundry rather than AWS runtime clients. No database server, private endpoint, API Management or Application Insights resource is provisioned.
 
 ## Configuration and readiness caveats
 
@@ -34,7 +34,7 @@ Each generation uses isolated input, no tools/shared conversation, `store: false
 
 ## Verification
 
-After addressing the readiness caveat, use the [shared live checklist](../README.md#verify-and-operate). The public smoke check is:
+After addressing the readiness caveat, use the [shared live checklist](overview.md#verify-and-operate). The public smoke check is:
 
 ```powershell
 node infra/azure/smoke.mjs https://YOUR-SITE.azurestaticapps.net

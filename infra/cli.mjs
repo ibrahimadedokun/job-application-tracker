@@ -106,6 +106,10 @@ for (const file of sourceFiles) {
   if (file.endsWith(".tf") || file === ".terraform.lock.hcl")
     await cp(join(root, "infra", config.cloud, file), join(cwd, file));
 }
+if (config.cloud !== "aws")
+  await cp(join(root, "infra", "modules"), join(base, "modules"), {
+    recursive: true,
+  });
 const json = async (file, value) =>
   writeFile(file, JSON.stringify(value, null, 2));
 await json(join(cwd, "backend.tf.json"), {
@@ -149,7 +153,7 @@ if (
   !isDeepStrictEqual(previous, JSON.parse(JSON.stringify(manifest)))
 )
   throw new Error(
-    "Target identity/backend changed. Use a new environment name, or perform an explicit Terraform state migration. See infra/README.md.",
+    "Target identity/backend changed. Use a new environment name, or perform an explicit Terraform state migration. See docs/deployment/overview.md.",
   );
 run(
   terraform,

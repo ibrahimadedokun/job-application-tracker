@@ -45,3 +45,13 @@ variable "cognito_domain_prefix" {
   type    = string
   default = ""
 }
+
+variable "privacy_url" {
+  type        = string
+  default     = ""
+  description = "Published HTTPS privacy notice for this operator and deployment."
+  validation {
+    condition     = var.privacy_url == "" || can(regex("^https://[^[:space:]]+$", var.privacy_url))
+    error_message = "Use an HTTPS privacy notice URL."
+  }
+}

@@ -1,0 +1,39 @@
+@inject Workspace State
+
+<section class="profile-settings" aria-label="Profile settings">
+    @if (draft is not null)
+    {
+        <EditForm Model="draft" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <label>Display name <InputText @bind-Value="draft.DisplayName" maxlength="80" required /></label>
+            <ValidationMessage For="() => draft.DisplayName" />
+            <label>Career headline <small>Optional</small> <InputText @bind-Value="draft.Headline" maxlength="120" /></label>
+            <div class="account-actions">
+                <button class="primary" disabled="@State.Busy">Save profile</button>
+                @if (State.Profile is not null)
+                {
+                    <button type="button" class="secondary" disabled="@State.Busy" @onclick="Remove">Remove profile details</button>
+                }
+            </div>
+        </EditForm>
+    }
+    <button type="button" class="secondary" disabled="@State.Busy" @onclick="State.Export"><Icon Name="download" Size="16" /> Export my data</button>
+    @if (State.Config.PrivacyUrl.Length > 0)
+    {
+        <a href="@State.Config.PrivacyUrl" target="_blank" rel="noreferrer">Privacy notice</a>
+    }
+</section>
+
+@code {
+    private WorkspaceProfile? draft;
+    protected override Task OnInitializedAsync() => State.Run(async () => { draft = await State.LoadProfile(); });
+    private Task Save() => State.Run(async () =>
+    {
+        if (draft is not null) await State.SaveProfile(draft);
+    });
+    private Task Remove() => State.Run(async () =>
+    {
+        await State.RemoveProfile();
+        draft = new();
+    });
+}

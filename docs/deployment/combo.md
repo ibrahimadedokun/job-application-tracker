@@ -1,6 +1,6 @@
 # Azure hosting with AWS Bedrock
 
-Azure hosts the frontend, API and private records. The Function invokes Bedrock using federated temporary AWS credentials. Follow the [shared deployment workflow](../README.md); see [architecture](../../docs/architecture.md) and [validation status](../../docs/validation.md) for implementation and live-check coverage.
+Azure hosts the frontend, API and private records. The Function invokes Bedrock using federated temporary AWS credentials. Follow the [shared deployment workflow](overview.md); see [architecture](../architecture.md) and [validation status](../validation.md) for implementation and live-check coverage.
 
 ## Defaults
 
@@ -16,7 +16,7 @@ Azure hosts the frontend, API and private records. The Function invokes Bedrock 
 
 ## Configure
 
-For a new installation, copy [combo.dev.example.json](../environments/combo.dev.example.json). Keep existing configuration and state when updating.
+For a new installation, copy [combo.dev.example.json](../../infra/environments/combo.dev.example.json). Keep existing configuration and state when updating.
 
 - Top-level `region` selects the Azure backend; `aws.region` selects Bedrock and STS independently.
 - Both account sections are required. Foundry settings are unused for combo.
@@ -90,4 +90,4 @@ The public check verifies frontend configuration and anonymous API rejection. Wi
 | Storage 403               | Managed identity role and permission propagation                              |
 | Target/region mismatch    | Existing configuration and state; use the shared recovery procedure           |
 
-Use the [shared teardown procedure](../README.md#teardown) for removal. Review retained storage, identities and shared OIDC consumers before deleting resources.
+Use the [shared teardown procedure](overview.md#teardown) for removal. Review retained storage, identities and shared OIDC consumers before deleting resources.

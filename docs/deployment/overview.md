@@ -1,6 +1,6 @@
 # Deployment and operations
 
-The deployment runner selects a Terraform root using `cloud: "combo"`, `"aws"` or `"azure"`. The [current design](../docs/architecture.md) explains the architecture; provider guides cover [combo](combo/README.md), [AWS](aws/README.md) and [Azure](azure/README.md). Check [validation status](../docs/validation.md) before treating any target as production-ready.
+The deployment runner selects a Terraform root using `cloud: "combo"`, `"aws"` or `"azure"`. The [current design](../architecture.md) explains the architecture; provider guides cover [combo](combo.md), [AWS](aws.md) and [Azure](azure.md). Check [validation status](../validation.md) before treating any target as production-ready.
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ Only authenticate to the clouds used by the selected target. Keep existing confi
 
 ### Missing configuration on an existing combo installation
 
-The tracked example is [infra/environments/combo.dev.example.json](environments/combo.dev.example.json), relative to the repository root. `deployment.json` is a private local file and is intentionally absent from a fresh clone. Run deployment commands from the repository root, outside `blazor`.
+The tracked example is [infra/environments/combo.dev.example.json](../../infra/environments/combo.dev.example.json), relative to the repository root. `deployment.json` is a private local file and is intentionally absent from a fresh clone. Run deployment commands from the repository root, outside `blazor`.
 
 If the installation already exists but its configuration or Terraform state is unavailable, recover public publishing metadata from Azure and publish code to the existing resources:
 
@@ -153,9 +153,11 @@ For an existing backend migration, back up state, configure the generated root's
 
 ## Verify and operate
 
+Set the top-level `privacy_url` to the HTTPS address of your published operator notice. This is optional for local and private testing. Include it when releasing a public deployment. Review the [identity onboarding guide](onboarding.md), [data protection guide](../privacy/README.md) and [observability runbook](../operations/observability.md) for launch verification. For Azure-backed targets, verify that the deployment identity can manage the Log Analytics workspace and Function diagnostic settings, and that the subscription permits `Microsoft.OperationalInsights` and `Microsoft.Insights` resources.
+
 Open `web_url` from the outputs. Public health checks establish only frontend/configuration delivery and anonymous API rejection. Before using real documents, verify signed-in CRUD, export, sign-out, session expiry, two-user isolation and a consented fictional AI request. Record model access, latency and quota separately from infrastructure health.
 
-For Bedrock targets, verify model activation, profile permissions and actual inference through the runtime identity. See the [combo guide](combo/README.md#bedrock-model-access) and [validation status](../docs/validation.md).
+For Bedrock targets, verify model activation, profile permissions and actual inference through the runtime identity. See the [combo guide](combo.md#bedrock-model-access) and [validation status](../validation.md).
 
 ## Teardown
 

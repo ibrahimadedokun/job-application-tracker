@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="@Size" height="@Size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="@Class">
+    @switch (Name)
+    {
+        case "leaf": <path d="M20 4c-5-2-13 0-15 5s1 10 6 10 10-8 9-15ZM4 21 15 10" /> break;
+        case "overview": <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /> break;
+        case "briefcase": <rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V3h8v4M3 12a20 20 0 0 0 18 0M12 11v4" /> break;
+        case "profile": <circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /> break;
+        case "file": <path d="M14 2H5v20h14V7ZM14 2v6h5M8 12h8M8 16h8" /> break;
+        case "shield": <path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6ZM8 12l3 3 5-6" /> break;
+        case "download": <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /> break;
+        case "signout": <path d="M9 3H3v18h6M9 12h12m-5-5 5 5-5 5" /> break;
+        case "plus": <path d="M12 5v14M5 12h14" /> break;
+        case "search": <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /> break;
+        case "close": <path d="m6 6 12 12M6 18 18 6" /> break;
+        case "arrow": <path d="M4 12h16m-6-6 6 6-6 6" /> break;
+        case "chevron": <path d="m9 5 7 7-7 7" /> break;
+        case "external": <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" /> break;
+        case "check": <path d="m4 12 5 5L20 6" /> break;
+        case "clock": <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /> break;
+        case "building": <path d="M5 21V3h14v18M3 21h18M9 7h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1m-4 6v-3h2v3" /> break;
+        case "trash": <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /> break;
+        case "loader": <path d="M21 12a9 9 0 1 1-9-9" /> break;
+        default: <path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" /> break;
+    }
+</svg>
+@code {
+    [Parameter] public string Name { get; set; } = "sparkles";
+    [Parameter] public int Size { get; set; } = 18;
+    [Parameter] public string Class { get; set; } = "";
+}

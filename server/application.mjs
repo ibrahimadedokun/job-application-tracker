@@ -1,7 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { makeJob, updateJob, sourceSchema, resultSchema } from "./core.mjs";
+import {
+  makeJob,
+  updateJob,
+  sourceSchema,
+  resultSchema,
+  profileSchema,
+} from "./core.mjs";
+import { observeRequest } from "./telemetry.mjs";
+
+const profileId = "profile";
+const jobRoute = /^\/api\/jobs\/([0-9a-f-]{36})(\/tailor)?$/;
+const publicProfile = (record) =>
+  record
+    ? { displayName: record.displayName, headline: record.headline }
+    : null;
+
 export function createApi({ store, generate } = {}) {
-  return async function api({ method, path, body, user }) {
+  return observeRequest(async function api({ method, path, body, user }, span) {
     const response = (status, data) => ({ status, body: data });
     if (!user)
       return response(401, {
@@ -10,22 +25,49 @@ export function createApi({ store, generate } = {}) {
     try {
       if (Buffer.byteLength(JSON.stringify(body || {})) > 90000)
         return response(413, { error: "Request too large." });
+      if (path === "/api/profile") {
+        if (!["GET", "PATCH", "DELETE"].includes(method))
+          return response(405, { error: "Method not allowed." });
+        if (method === "DELETE") {
+          await span("storage.delete", () => store.remove(user, profileId));
+          return response(204, null);
+        }
+        const current = await span("storage.read", () =>
+          store.get(user, profileId),
+        );
+        if (method === "GET") return response(200, publicProfile(current));
+        const profile = profileSchema.parse(body);
+        await span("storage.write", () =>
+          store.put(
+            user,
+            { id: profileId, revision: randomUUID(), ...profile },
+            current?.revision,
+          ),
+        );
+        return response(200, profile);
+      }
       if (path === "/api/jobs" && method === "GET")
-        return response(200, await store.list(user));
+        return response(
+          200,
+          await span("storage.list", () => store.list(user)),
+        );
       if (path === "/api/export" && method === "GET")
         return response(200, {
           exportedAt: new Date().toISOString(),
-          applications: await store.list(user),
+          profile: publicProfile(
+            await span("storage.read", () => store.get(user, profileId)),
+          ),
+          applications: await span("storage.list", () => store.list(user)),
         });
       if (path === "/api/jobs" && method === "POST") {
         const job = makeJob(body);
-        await store.put(user, job);
+        await span("storage.write", () => store.put(user, job));
         return response(201, job);
       }
-      const match = path.match(/^\/api\/jobs\/([0-9a-f-]{36})(\/tailor)?$/);
+      const match = path.match(jobRoute);
       if (!match) return response(404, { error: "Not found." });
       const [, id, tailor] = match;
-      const job = await store.get(user, id);
+      const job = await span("storage.read", () => store.get(user, id));
       if (!job) return response(404, { error: "Application not found." });
       if (tailor && method === "POST") {
         const source = sourceSchema.parse(body);
@@ -49,7 +91,9 @@ export function createApi({ store, generate } = {}) {
             error:
               "Document storage limit reached for this application. Export your records before deleting it.",
           });
-        const output = await generate(job, source);
+        const output = await span("model.generate", () =>
+          generate(job, source),
+        );
         const parsed = resultSchema.safeParse(output);
         if (!parsed.success)
           return response(502, {
@@ -73,16 +117,20 @@ export function createApi({ store, generate } = {}) {
             error:
               "Generated documents exceed the storage limit. Shorten your source documents and try again.",
           });
-        await store.put(user, updated, job.revision);
+        await span("storage.write", () =>
+          store.put(user, updated, job.revision),
+        );
         return response(201, updated);
       }
       if (!tailor && method === "PATCH") {
         const updated = updateJob(job, body);
-        await store.put(user, updated, job.revision);
+        await span("storage.write", () =>
+          store.put(user, updated, job.revision),
+        );
         return response(200, updated);
       }
       if (!tailor && method === "DELETE") {
-        await store.remove(user, id);
+        await span("storage.delete", () => store.remove(user, id));
         return response(204, null);
       }
       return response(405, { error: "Method not allowed." });
@@ -122,5 +170,5 @@ export function createApi({ store, generate } = {}) {
           : "Unable to complete this request. Please try again.",
       });
     }
-  };
+  });
 }

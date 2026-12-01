@@ -3,7 +3,7 @@ export function createAzureHttpHandler({
   authenticate = createAuthenticate(),
   api,
 }) {
-  return async (request) => {
+  return async (request, context) => {
     const headers = {
       "content-type": "application/json",
       "cache-control": "no-store",
@@ -41,6 +41,8 @@ export function createAzureHttpHandler({
       method: request.method,
       path: new URL(request.url).pathname,
       body,
+      requestId: context?.invocationId,
+      log: context ? (message) => context.info(message) : undefined,
       user,
     });
     return respond(result.status, result.body);

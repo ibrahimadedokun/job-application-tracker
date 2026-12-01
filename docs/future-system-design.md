@@ -7,7 +7,7 @@ These are proposals for extending the [current architecture](architecture.md). T
 | Area                   | Improvement                                                                                | Acceptance criterion                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | Runtime verification   | Exercise authentication, isolation and model access through deployed identities            | Fictional end-to-end tests pass for each supported deployment target                             |
-| Operations             | Centralize redacted logs and measure request latency, model failures, token usage and cost | Operators can diagnose failures without accessing document text or tokens                        |
+| Operations             | Add alerting and dashboards on the shared telemetry and measure model token usage and cost | Operators can diagnose failures without accessing document text or tokens                        |
 | Cost control           | Add per-user admission quotas and concurrency limits                                       | Overload is rejected before inference; budgets account for corrective attempts                   |
 | Storage efficiency     | Return paginated application metadata and fetch document versions on demand                | List requests remain small as document histories grow; search still covers all applications      |
 | Generation reliability | Move long model requests into durable jobs with resumable status                           | Accepted work survives API restarts; retries and cancellation cannot duplicate saved versions    |
@@ -44,7 +44,7 @@ Keep document bodies and credentials out of telemetry. Record request/job IDs, s
 ## Delivery and migration
 
 1. Complete the [outstanding live checks](validation.md#remaining-acceptance-checks) and establish baseline latency, quality and cost measurements.
-2. Add telemetry, quotas and storage pagination before increasing capacity.
+2. Complete alerts, quotas and storage pagination before increasing capacity.
 3. Introduce jobs and immutable document storage in staging. Test duplicate delivery, timeouts, cancellation, revision conflicts and recovery.
 4. Migrate records with authenticated export/import or an authorized identity mapping. Existing blob-owner hashes cannot be reversed. Verify counts and document provenance, and pause writes during cutover.
 5. Test restore and rollback before retiring the old deployment. Add regional recovery only with an agreed budget, writer-fencing procedure and demonstrated recovery objectives.

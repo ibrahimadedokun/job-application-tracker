@@ -1,39 +1,40 @@
-# Validation status
+# Validation and public launch gates
 
-Reviewed 19 November 2026. Local checks validate application behavior and deployment packages; live checks establish only the paths actually exercised.
+Local checks exercise application logic, browser workflows and deployment artifacts. The new release requires staging acceptance on the actual target, with its production-like identity and privacy settings.
 
 ## Repository checks
 
-The 19 November cleanup passed all 34 application tests, four browser tests, all three Terraform roots and their mock tests, and all deployment package checks. Formatting and local import/link checks passed; the production dependency audit reported no vulnerabilities. Both Azure publisher branches were also exercised with external commands stubbed, without deploying resources.
+| Check                                           | Command                                                                                      | Coverage                                                                                                                                                                |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared API, React build and root infrastructure | `npm run check`                                                                              | Cross-user application and profile isolation, export, consent, conditional writes, shared telemetry, three Terraform roots with mock providers, and deployment packages |
+| React browser                                   | `npm run test:e2e`                                                                           | Application tracking, file extraction, draft generation, downloads, pagination, session expiry and profile save/export/removal                                          |
+| Blazor browser                                  | Run `npm test` in `blazor`                                                                   | Equivalent workflows on the development host                                                                                                                            |
+| Blazor published host                           | Run `npm run publish` then `npm run test:published` in `blazor`                              | Equivalent workflows on the published .NET host and WASM client                                                                                                         |
+| Blazor Azure                                    | Run `npm run azure:check` in `blazor`                                                        | Locked Terraform providers and mock plans, test JWTs and federation, and stubbed publisher behavior                                                                     |
+| Blazor Azure artifact                           | Run `npm run azure:package -- --outputs PATH` then `node infra/azure/verify.mjs` in `blazor` | Self-contained Function package, shared profile route, WASM assets and static hosting policy                                                                            |
+| Style and dependency audit                      | `npm run format:check` and `npm audit --omit=dev --audit-level=high`                         | Repository formatting and known dependency advisories                                                                                                                   |
 
-| Check                       | Command                                   | Coverage                                                                                                              |
-| --------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Application tests           | `npm test`                                | Validation, consent, user isolation, conditional writes, provider adapters and invalid-output recovery                |
-| Frontend build              | `npm run build`                           | Production browser bundle                                                                                             |
-| Infrastructure and packages | `npm run infra:check`                     | Three Terraform roots with mock providers; AWS, Azure and combo packages                                              |
-| Browser workflow            | `npm run test:e2e`                        | CRUD, file extraction, tailoring preview, downloads, mobile layout, session expiry and Entra login/logout simulations |
-| Formatting                  | `npm run format:check`                    | Repository formatting; Terraform formatting is included in infrastructure checks                                      |
-| Dependency audit            | `npm audit --omit=dev --audit-level=high` | Known production dependency advisories                                                                                |
+The 1 December 2026 run passed 37 shared tests, six React browser tests, eight Blazor browser tests on the development host, and eight on the published host. Mocked Terraform validation and package checks passed for AWS, Azure, combo and Blazor Azure. The standalone Blazor Azure package passed with fictional runtime configuration.
 
-CI runs these checks on pull requests and pushes to `main`. Browser tests use fictional data and demo generation. Mocked providers and local authentication simulations do not prove production access or isolation.
+Browser tests use fictional data and demo generation. CI runs the React validation and published Blazor browser checks on pull requests and pushes to `main`.
 
-## Live observations
+## Earlier live observations
 
-The combo installation uses Azure East US 2 and Bedrock source region eu-west-2. Infrastructure, frontend configuration, anonymous API rejection and configured-origin CORS checks passed during the 17–19 November verification. Other deployment targets have not received equivalent live acceptance testing.
-
-Claude Haiku 4.5 returned schema-valid documents using operator AWS credentials, including a multi-page fictional CV with no source cover letter. A separate test verified that the model accepts the corrective prompt after an invalid initial fixture. These tests establish the operator-to-model path, not the deployed Function's federated identity.
-
-The backend update published on 19 November adds at most one corrective request for invalid completed responses, within the original deadline. Azure reported a successful deployment; subsequent public configuration, anonymous API rejection (401) and CORS preflight (204) checks passed. The exact original invalid response could not be diagnosed because the earlier adapter did not record the failed validation rule.
+The 17–19 November 2026 combo verification exercised frontend configuration, anonymous API rejection and configured-origin CORS. Claude Haiku 4.5 returned valid fictional drafts from operator credentials. Those runs preceded the profile and observability changes. The deployed Function's own inference credentials, full authenticated workflows and the other deployment targets were outside the recorded live scope.
 
 ## Remaining acceptance checks
 
-| Check                         | Completion criterion                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Sign-in and session lifecycle | Correct tenant/callback, delegated API access, sign-out and expiry clearing the workspace              |
-| CRUD and isolation            | Fictional records survive refresh and export; two users cannot access each other's records             |
-| Runtime model access          | A fictional CV-only tailoring request succeeds through the deployed Function and saves a valid version |
-| Failure handling              | Invalid output, timeouts, access denial and stale revisions leave no generated version                 |
-| Recovery                      | Export/restore a fixture and verify ownership, access controls and retention                           |
-| Operations                    | Verify budget delivery, actual usage, quota and a documented incident response path                    |
+Before allowing public visitors or real documents, record an owner, evidence and a decision for each item.
 
-Use the [deployment checklist](../infra/README.md#verify-and-operate) and [combo smoke procedure](../infra/combo/README.md#verification-and-troubleshooting). Keep access tokens local and use fictional documents. Authenticated live acceptance remains outstanding.
+| Gate                                            | Evidence needed                                                                                                                                                                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Select the launch target and identity flow      | Staging and production are distinct. Cognito signup/recovery or Entra guest invitation works end to end. Verify email delivery, consent, sign-out, expiry, MFA policy and account recovery.                                             |
+| Verify two-user isolation and rights controls   | Test profiles, application CRUD, export and deletion with two fictional accounts. Query a known foreign record and confirm no data is exposed. Rehearse verified closure, identity revocation, audit and recovery-copy expiry.          |
+| Exercise live generation and denial paths       | Run a consented fictional request through the deployed runtime identity. Confirm invalid output, stale revisions and provider failures save no version. Verify regions, model quotas and the behavior of retries.                       |
+| Set the service limits                          | Decide eligibility, acceptable-use rules, per-user and shared generation limits, support and escalation. Test abuse prevention, cost alerts and an operational way to pause generation or signup. Budget alerts are notifications.      |
+| Verify logs, metrics, traces and alert delivery | Confirm real signals arrive in the configured cloud sink and correlate the request with storage and model operations. Confirm no confidential content is present and alerts reach an operator.                                          |
+| Approve and publish the legal information       | Name the controller and support contact, record lawful bases and processor/transfer decisions, agree retention and incident response, and publish the operator notice. Check that both clients show it before sign-in and from Profile. |
+| Check accessibility and recovery                | Test keyboard-only and screen-reader navigation, zoom, contrast and mobile use. Run a controlled backup restore and verify previously erased data stays inaccessible.                                                                   |
+| Verify release and rollback                     | Use a production-like preview with fictional data. Verify the database changes, credential bindings, config URL, dependencies and rollback steps. Record the operator authorized to make the site public.                               |
+
+Start with the [deployment guide](deployment/overview.md), [onboarding](deployment/onboarding.md), [privacy controls](privacy/README.md) and [observability runbook](operations/observability.md). For target-specific tests, see the [combo smoke procedure](deployment/combo.md#verification-and-troubleshooting) or [Blazor Azure verification](deployment/blazor-azure.md#live-verification).

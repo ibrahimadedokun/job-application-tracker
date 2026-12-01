@@ -14,9 +14,16 @@ export function createStore({
   directory = process.env.DATA_DIR || ".local/data",
   database = client,
 } = {}) {
-  const key = (user, id) => ({ pk: `USER#${user}`, sk: `JOB#${id}` });
+  const key = (user, id) =>
+    id === "profile"
+      ? { pk: `PROFILE#${user}`, sk: "PROFILE" }
+      : { pk: `USER#${user}`, sk: `JOB#${id}` };
   const file = (user, id) =>
-    path.join(directory, encodeURIComponent(user), `${id}.json`);
+    path.join(
+      directory,
+      encodeURIComponent(user),
+      id === "profile" ? path.join("profile", "details.json") : `${id}.json`,
+    );
   const strip = (item) => {
     if (!item) return null;
     const { pk, sk, ...data } = item;

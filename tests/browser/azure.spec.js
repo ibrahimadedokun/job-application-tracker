@@ -68,6 +68,7 @@ test("Azure sessions send the access token and use Entra sign-out", async ({
 }) => {
   await azureRoutes(page);
   let authorization;
+  await page.route("**/api/profile", (route) => route.fulfill({ json: null }));
   await page.route("**/api/jobs", (route) => {
     authorization = route.request().headers().authorization;
     return route.fulfill({ json: [] });

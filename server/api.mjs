@@ -30,6 +30,7 @@ export async function handler(event) {
     method: event.requestContext.http.method,
     path: event.rawPath,
     body,
+    requestId: event.requestContext.requestId,
     user: event.requestContext.authorizer?.jwt?.claims?.sub,
   });
   return {

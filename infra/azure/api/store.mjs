@@ -25,7 +25,11 @@ export function createAzureStore({
   const prefix = (user) =>
     `${createHash("sha256").update(user).digest("hex")}/`;
   const blob = (user, id) =>
-    container.getBlockBlobClient(`${prefix(user)}${id}.json`);
+    container.getBlockBlobClient(
+      id === "profile"
+        ? `profiles/${prefix(user)}profile.json`
+        : `${prefix(user)}${id}.json`,
+    );
   const read = async (client) => {
     try {
       const response = await client.download();

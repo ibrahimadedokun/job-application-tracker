@@ -8,3 +8,7 @@ cdk.out/
 test-results/
 playwright-report/
 package-lock.json
+
+**/bin/
+**/obj/
+blazor/Client/wwwroot/interop/

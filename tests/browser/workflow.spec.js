@@ -179,7 +179,7 @@ test("create, search, update, tailor, download, export, delete and mobile layout
   await page
     .getByRole("button", { name: "Delete application & documents" })
     .click();
-  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Frontend Engineer", exact: true }),
