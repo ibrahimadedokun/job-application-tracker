@@ -13,6 +13,10 @@
     "test": "playwright test --config tests/playwright.config.js",
     "test:published": "playwright test --config tests/playwright.publish.config.js",
     "azure:check": "node infra/azure/check.mjs",
+    "foundry:check": "node infra/azure-foundry/check.mjs",
+    "foundry:package": "node infra/azure-foundry/package.mjs",
+    "foundry:publish": "pwsh -NoProfile -File infra/azure-foundry/publish.ps1",
+    "foundry:smoke": "node infra/azure-foundry/smoke.mjs",
     "azure:package": "node infra/azure/package.mjs",
     "azure:publish": "pwsh -NoProfile -File infra/azure/publish.ps1",
     "azure:test:package": "node --test infra/azure/tests/browser.test.mjs"

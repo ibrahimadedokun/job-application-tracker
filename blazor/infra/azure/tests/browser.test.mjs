@@ -4,7 +4,10 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
-import { artifacts } from "../package.mjs";
+import { artifacts as defaultArtifacts } from "../package.mjs";
+const artifacts = process.env.BLAZOR_AZURE_ARTIFACTS
+  ? resolve(process.env.BLAZOR_AZURE_ARTIFACTS)
+  : defaultArtifacts;
 
 test(
   "packaged WASM starts under the generated Azure CSP and sends an API bearer token",

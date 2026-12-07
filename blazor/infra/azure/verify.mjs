@@ -13,7 +13,10 @@ export async function verifyPackage(folder = artifacts) {
     JSON.parse(await readFile(resolve(folder, name), "utf8"));
   const config = await json("web/config.json");
   runtimeConfiguration({
-    cloud: "blazor-azure-bedrock",
+    cloud:
+      config.aiProvider === "foundry"
+        ? "blazor-azure-foundry"
+        : "blazor-azure-bedrock",
     runtime_config: config,
   });
   assert.deepEqual(
@@ -31,10 +34,19 @@ export async function verifyPackage(folder = artifacts) {
     ),
   );
   const manifest = await json("api/package.json");
-  assert.equal(manifest.name, "folio-blazor-azure-bedrock-api");
+  assert.equal(manifest.name, `folio-blazor-azure-${config.aiProvider}-api`);
   assert.equal(manifest.main, "index.mjs");
-  assert.ok(manifest.dependencies["@aws-sdk/client-bedrock-runtime"]);
-  assert.equal(manifest.dependencies["@azure/ai-projects"], undefined);
+  if (config.aiProvider === "foundry") {
+    assert.ok(manifest.dependencies["@azure/ai-projects"]);
+    assert.ok(
+      !Object.keys(manifest.dependencies).some((name) =>
+        name.startsWith("@aws-sdk/"),
+      ),
+    );
+  } else {
+    assert.ok(manifest.dependencies["@aws-sdk/client-bedrock-runtime"]);
+    assert.equal(manifest.dependencies["@azure/ai-projects"], undefined);
+  }
   for (const [name, dependency] of Object.entries(
     (await json("api/package-lock.json")).packages,
   ))
@@ -88,7 +100,7 @@ export async function verifyPackage(folder = artifacts) {
     resolve(folder, "api/node_modules/@azure/functions/package.json"),
   );
   console.log(
-    "Blazor Azure package verified: WASM, CSP, Entra, Bedrock and independent API dependencies.",
+    `Blazor Azure package verified: WASM, CSP, Entra, ${config.aiProvider} and independent API dependencies.`,
   );
 }
 if (

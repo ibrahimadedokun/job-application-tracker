@@ -1,0 +1,32 @@
+name            = "folio"
+environment     = "dev"
+subscription_id = "11111111-1111-4111-8111-111111111111"
+tenant_id       = "22222222-2222-4222-8222-222222222222"
+
+# Keep compute, storage and AI together where quota permits.
+region            = "eastus2"
+static_web_region = "eastus2"
+foundry_region    = "eastus2"
+
+# Consumption billing; never provisioned throughput. Verify availability first.
+model_id       = "gpt-4.1-mini"
+model_version  = "2025-04-14"
+model_sku      = "GlobalStandard"
+model_capacity = 30
+
+function_memory_mb     = 512
+http_concurrency       = 4
+maximum_instance_count = 40
+ai_timeout_ms          = 75000
+ai_max_output_tokens   = 7500
+log_daily_quota_gb     = 0.1
+
+# Alerts are not a spending cap. Set an address to enable the budget.
+budget_email      = ""
+budget_amount     = 10
+budget_start_date = null # Set YYYY-MM-01T00:00:00Z when enabling; keep stable.
+privacy_url       = ""   # Set the operator notice URL before public release.
+extra_origins     = []
+
+# Optional separate account-closure ledger; see the guide before enabling.
+account_ledger = ""

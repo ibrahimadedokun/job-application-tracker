@@ -34,7 +34,7 @@ For live local Bedrock generation, set `DEMO_AI=false`, `AWS_REGION` and `BEDROC
 
 ## Deployment options
 
-All targets use Terraform and the same deployment runner. Each target has separate state, identities and records; selecting another target does not migrate data.
+The React targets use Terraform and the same deployment runner. Each target has separate state, identities and records; selecting another target does not migrate data.
 
 | Target  | Hosting and records                                              | Identity | AI                   | Guide                                   |
 | ------- | ---------------------------------------------------------------- | -------- | -------------------- | --------------------------------------- |
@@ -45,6 +45,8 @@ All targets use Terraform and the same deployment runner. Each target has separa
 The default combo configuration uses Azure **East US 2** and **Claude Haiku 4.5** through Bedrock's EU inference profile from **eu-west-2**. See [validation status](docs/validation.md) for completed checks and outstanding live acceptance tests.
 
 Start with the [deployment guide](docs/deployment/overview.md). Do not overwrite an existing `deployment.json` or apply a new installation over existing resources.
+
+For Blazor, use the separate [fully Azure-hosted Foundry deployment](docs/deployment/blazor-foundry.md), or the [Azure + Bedrock deployment](docs/deployment/blazor-azure.md). These have their own Terraform roots and publication commands under `blazor/infra`.
 
 The combo example is [infra/environments/combo.dev.example.json](infra/environments/combo.dev.example.json). If your existing combo installation's local configuration or state is missing, use the [code publication recovery procedure](docs/deployment/overview.md#missing-configuration-on-an-existing-combo-installation) to deploy updates to its current Azure resources.
 

@@ -4,7 +4,7 @@ A Blazor WebAssembly recreation of the Folio tracker. The screens, forms, applic
 
 Local development shares the existing Node.js application API with the React app. This is a frontend port, with an ASP.NET Core host for local serving; it does not duplicate the backend in C#. JavaScript interop handles OIDC, browser file extraction and document downloads; no React code is used.
 
-For a separate cloud installation, see [independent Azure infrastructure with AWS Bedrock](blazor-azure.md). That target owns its Azure and AWS deployment resources, dependency lock, Terraform state and publishing scripts. Its Function package copies the canonical shared API modules from the repository root.
+For a separate cloud installation, choose [Azure hosting with Azure Foundry](blazor-foundry.md) for an Azure-only environment, or [Azure hosting with AWS Bedrock](blazor-azure.md). Each target owns its resources, dependency lock, Terraform state and publishing scripts. Its Function package copies the canonical shared API modules from the repository root.
 
 ## Run
 

@@ -1,0 +1,11 @@
+# Optional: copy to backend.tf AFTER creating a separate Terraform state store.
+# The state store must exist before terraform init. Keep one owner per state key.
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "REPLACE-WITH-BLAZOR-STATE-GROUP"
+    storage_account_name = "REPLACE-WITH-STATE-ACCOUNT"
+    container_name       = "tfstate"
+    key                  = "blazor-foundry/dev/terraform.tfstate"
+    use_azuread_auth     = true
+  }
+}

@@ -10,6 +10,7 @@ export const sharedApiSources = new Map(
     "accounts.mjs",
     "application.mjs",
     "bedrock.mjs",
+    "foundry.mjs",
     "core.mjs",
     "telemetry.mjs",
   ].map((file) => [file, resolve(blazorRoot, "../server", file)]),
@@ -57,17 +58,19 @@ export function hostingConfiguration(config) {
 }
 
 export function runtimeConfiguration(deployment) {
-  if (deployment.cloud !== "blazor-azure-bedrock")
-    throw new Error(
-      "Use outputs from blazor/infra/azure, not another Terraform installation.",
-    );
+  const aiProvider = {
+    "blazor-azure-bedrock": "bedrock",
+    "blazor-azure-foundry": "foundry",
+  }[deployment.cloud];
+  if (!aiProvider)
+    throw new Error("Use outputs from a Blazor Azure Terraform installation.");
   const source = deployment.runtime_config;
   const guid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (
     source?.local !== false ||
     source.provider !== "azure" ||
-    source.aiProvider !== "bedrock" ||
+    source.aiProvider !== aiProvider ||
     !guid.test(source.clientId) ||
     !/^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]{36}\/v2\.0$/i.test(
       source.authority,
@@ -75,7 +78,7 @@ export function runtimeConfiguration(deployment) {
     source.scope !==
       `openid profile email api://${source.clientId}/access_as_user`
   )
-    throw new Error("Invalid Blazor Entra/Bedrock runtime configuration.");
+    throw new Error("Invalid Blazor Entra/AI runtime configuration.");
   if (source.privacyUrl && new URL(source.privacyUrl).protocol !== "https:")
     throw new Error("The privacy notice must use HTTPS.");
   // Write only public, expected fields, even if an input file has other values.
@@ -83,7 +86,7 @@ export function runtimeConfiguration(deployment) {
     local: false,
     demo: false,
     provider: "azure",
-    aiProvider: "bedrock",
+    aiProvider,
     apiUrl: source.apiUrl,
     authority: source.authority,
     clientId: source.clientId,
@@ -110,8 +113,15 @@ function run(command, args, cwd = blazorRoot) {
   });
 }
 
-export async function preparePackage(deployment, { skipBuild = false } = {}) {
+export async function preparePackage(
+  deployment,
+  { skipBuild = false, output = artifacts } = {},
+) {
   const config = runtimeConfiguration(deployment);
+  const artifacts = resolve(output);
+  const withinLocal = relative(resolve(blazorRoot, ".local"), artifacts);
+  if (!withinLocal || isAbsolute(withinLocal) || withinLocal.startsWith(".."))
+    throw new Error("Artifacts must be inside blazor/.local.");
   const client = resolve(artifacts, "client");
   if (!skipBuild) {
     await run(process.execPath, ["node_modules/vite/bin/vite.js", "build"]);
@@ -145,10 +155,25 @@ export async function preparePackage(deployment, { skipBuild = false } = {}) {
     recursive: true,
     filter: (source) => !["node_modules", "tests"].includes(basename(source)),
   });
+  if (config.aiProvider === "foundry") {
+    for (const file of [
+      "credentials.mjs",
+      "package.json",
+      "package-lock.json",
+      "index.mjs",
+    ])
+      await rm(resolve(artifacts, "api", file));
+    await cp(resolve(here, "../azure-foundry/api"), resolve(artifacts, "api"), {
+      recursive: true,
+      filter: (source) => !["node_modules", "tests"].includes(basename(source)),
+    });
+  }
   // Package the canonical application logic into the standalone Function.
   const shared = resolve(artifacts, "api/shared");
   await mkdir(shared, { recursive: true });
   for (const [file, source] of sharedApiSources) {
+    if (config.aiProvider === "foundry" && file === "bedrock.mjs") continue;
+    if (config.aiProvider === "bedrock" && file === "foundry.mjs") continue;
     await cp(source, resolve(shared, file));
   }
   await writeFile(
@@ -179,7 +204,7 @@ export async function preparePackage(deployment, { skipBuild = false } = {}) {
     await run("npm", installArguments, resolve(artifacts, "api"));
   }
   console.log(
-    `Blazor static assets and standalone Bedrock API prepared in ${artifacts}.`,
+    `Blazor static assets and standalone ${config.aiProvider} API prepared in ${artifacts}.`,
   );
 }
 

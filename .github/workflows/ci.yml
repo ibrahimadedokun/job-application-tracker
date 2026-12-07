@@ -38,6 +38,7 @@ jobs:
             package-lock.json
             blazor/package-lock.json
             blazor/infra/azure/api/package-lock.json
+            blazor/infra/azure-foundry/api/package-lock.json
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
@@ -49,9 +50,19 @@ jobs:
       - run: npm ci --prefix blazor
       - run: npm ci --prefix blazor/infra/azure/api
       - run: npm run azure:check --prefix blazor
+      - run: npm run foundry:check --prefix blazor
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: blazor/infra/azure-foundry/api
       - run: npx playwright install --with-deps chromium
         working-directory: blazor
       - run: npm run publish --prefix blazor
       - run: npm run test:published --prefix blazor
         env:
           CI: "true"
+      - run: npm run foundry:package --prefix blazor -- --outputs infra/azure-foundry/tests/deployment.fixture.json
+      - run: node infra/azure-foundry/verify.mjs
+        working-directory: blazor
+      - run: npm run azure:test:package
+        working-directory: blazor
+        env:
+          BLAZOR_AZURE_ARTIFACTS: .local/azure-foundry
