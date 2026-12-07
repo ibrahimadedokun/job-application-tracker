@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { mountBilling } from "./billing-panel.js";
 import { createRoot } from "react-dom/client";
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 import {
@@ -152,10 +153,12 @@ function getPageHeading(tab) {
     Overview: "Your next chapter, organised.",
     Documents: "Your story, thoughtfully told.",
     Profile: "Your profile",
+    Billing: "Billing",
   };
   return headings[tab] || "Good things are in progress.";
 }
 function getPageDescription(tab) {
+  if (tab === "Billing") return "View your plan and tailoring allowance.";
   if (tab === "Profile") return "Personalise your private workspace.";
   if (tab === "Documents")
     return "Every tailored CV and cover letter, saved with its opportunity.";
@@ -301,13 +304,35 @@ function AccountClosure({ onClosed }) {
   );
 }
 
+function Billing() {
+  const panel = useRef(null);
+  useEffect(
+    () =>
+      mountBilling(panel.current, (path, method, body) =>
+        request(path, { method, ...(body && { body: JSON.stringify(body) }) }),
+      ),
+    [],
+  );
+  return (
+    <section
+      ref={panel}
+      className="profile-settings billing-panel"
+      aria-label="Billing"
+    />
+  );
+}
+
 function App() {
   const [ready, setReady] = useState(false),
     [signed, setSigned] = useState(false),
     [jobs, setJobs] = useState([]),
     [profile, setProfile] = useState(null),
     [profileForm, setProfileForm] = useState(null),
-    [tab, setTab] = useState("Overview"),
+    [tab, setTab] = useState(() =>
+      new URLSearchParams(location.search).has("billing")
+        ? "Billing"
+        : "Overview",
+    ),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All applications"),
     [page, setPage] = useState(1),
@@ -580,6 +605,7 @@ function App() {
             ["Applications", BriefcaseBusiness],
             ["Documents", FileText],
             ["Profile", UserRound],
+            ["Billing", FileText],
           ].map(([name, Icon]) => (
             <button
               key={name}
@@ -667,9 +693,13 @@ function App() {
             <div>
               <div className="eyebrow">MAKE YOUR NEXT MOVE</div>
               <h1>{getPageHeading(tab)}</h1>
-              <p>{getPageDescription(tab)}</p>
+              <p>
+                {tab === "Billing"
+                  ? "View your plan and tailoring allowance."
+                  : getPageDescription(tab)}
+              </p>
             </div>
-            {tab !== "Profile" && (
+            {tab !== "Profile" && tab !== "Billing" && (
               <button className="primary" onClick={() => setModal(true)}>
                 <Plus size={18} /> Add application
               </button>
@@ -744,7 +774,9 @@ function App() {
               </section>
             </>
           )}
-          {tab === "Profile" ? (
+          {tab === "Billing" ? (
+            <Billing />
+          ) : tab === "Profile" ? (
             <section className="profile-settings" aria-label="Profile settings">
               {profileForm && (
                 <form

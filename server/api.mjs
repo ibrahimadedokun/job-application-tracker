@@ -1,12 +1,17 @@
 import { createStore } from "./store.mjs";
 import { createApi as createApplication } from "./application.mjs";
 import { createBedrockGenerator } from "./bedrock.mjs";
+import { billingFromEnvironment } from "./billing.mjs";
 import { accountLifecycle } from "./accounts.mjs";
 export function createApi({
   store = createStore(),
   generate = createBedrockGenerator(),
 } = {}) {
-  return createApplication({ store, generate });
+  return createApplication({
+    store,
+    generate,
+    billing: billingFromEnvironment(store),
+  });
 }
 const store = createStore();
 const ledgerTable = process.env.ACCOUNT_LEDGER_TABLE;

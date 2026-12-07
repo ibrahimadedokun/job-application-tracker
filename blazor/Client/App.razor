@@ -1,4 +1,5 @@
 @inject Workspace State
+@inject NavigationManager Location
 @implements IDisposable
 
 <PageTitle>Folio — job application tracker</PageTitle>
@@ -42,7 +43,7 @@ else
         <div class="main">
             <header class="topbar"><div>Workspace <Icon Name="chevron" Size="14" /><b>@State.Tab</b></div><div class="account-actions"><span class="private"><span></span>@WorkspaceLabel</span>@if (!State.Config.Local) { <button class="secondary" aria-label="Sign out" disabled="@State.Busy" @onclick="State.SignOut"><Icon Name="signout" /> Sign out</button> }</div></header>
             <main class="content">
-                <div class="page-heading"><div><div class="eyebrow">MAKE YOUR NEXT MOVE</div><h1>@Heading</h1><p>@Description</p></div>@if (State.Tab != "Profile") { <button class="primary" @onclick="OpenAdd"><Icon Name="plus" /> Add application</button> }</div>
+                <div class="page-heading"><div><div class="eyebrow">MAKE YOUR NEXT MOVE</div><h1>@Heading</h1><p>@Description</p></div>@if (State.Tab is not ("Profile" or "Billing")) { <button class="primary" @onclick="OpenAdd"><Icon Name="plus" /> Add application</button> }</div>
                 @if (State.Error.Length > 0 && !adding && selectedId is null) { <div role="alert" class="error">@State.Error<button aria-label="Dismiss error" @onclick="() => State.Error = string.Empty"><Icon Name="close" Size="15" /></button></div> }
                 @if (State.Tab == "Overview")
                 {
@@ -52,7 +53,11 @@ else
                         <div class="feature-art" aria-hidden="true"><div class="orbit"></div><div class="paper back"><span></span><i></i><i></i><i></i></div><div class="paper front"><div class="paper-person"></div><b>YOUR NEXT CHAPTER</b><i></i><i></i><i class="short"></i><hr /><i></i><i></i><span class="paper-spark">✧</span></div><div class="art-label"><Icon Name="check" Size="14" /> A story only you can tell</div></div>
                     </section>
                 }
-                @if (State.Tab == "Profile")
+                @if (State.Tab == "Billing")
+                {
+                    <Billing />
+                }
+                else if (State.Tab == "Profile")
                 {
                     <ProfileSettings />
                 }
@@ -84,9 +89,9 @@ else
     private bool adding;
     private string? selectedId;
     private int selectedVersion = -1;
-    private static readonly (string Name, string Icon)[] Navigation = [("Overview", "overview"), ("Applications", "briefcase"), ("Documents", "file"), ("Profile", "profile")];
-    private string Heading => State.Tab switch { "Overview" => "Your next chapter, organised.", "Documents" => "Your story, thoughtfully told.", "Profile" => "Your profile", _ => "Good things are in progress." };
-    private string Description => State.Tab == "Profile" ? "Personalise your private workspace." : State.Tab == "Documents" ? "Every tailored CV and cover letter, saved with its opportunity." : "A little structure for the big things ahead. You’ve got this.";
+    private static readonly (string Name, string Icon)[] Navigation = [("Overview", "overview"), ("Applications", "briefcase"), ("Documents", "file"), ("Profile", "profile"), ("Billing", "file")];
+    private string Heading => State.Tab switch { "Overview" => "Your next chapter, organised.", "Documents" => "Your story, thoughtfully told.", "Profile" => "Your profile", "Billing" => "Billing", _ => "Good things are in progress." };
+    private string Description => State.Tab == "Billing" ? "View your plan and tailoring allowance." : State.Tab == "Profile" ? "Personalise your private workspace." : State.Tab == "Documents" ? "Every tailored CV and cover letter, saved with its opportunity." : "A little structure for the big things ahead. You’ve got this.";
     private string WorkspaceLabel => !State.Config.Local ? "Private workspace" : State.Config.Demo ? "Local demo · template preview" : "Local workspace · Bedrock";
     private (string Label, int Count, string Detail, string Icon)[] Stats => [
         ("Total applications", State.Jobs.Count, "Every opportunity, organised", "briefcase"),
@@ -94,7 +99,12 @@ else
         ("Interviews", State.Jobs.Count(job => job.Status == "Interview"), "A chance to tell your story", "building"),
         ("Offers received", State.Jobs.Count(job => job.Status == "Offer"), "Something worth celebrating", "sparkles")
     ];
-    protected override async Task OnInitializedAsync() { State.Changed += OnChanged; await State.Initialize(); }
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnChanged;
+        await State.Initialize();
+        if (new Uri(Location.Uri).Query == "?billing=1") State.Tab = "Billing";
+    }
     private void OnChanged() => _ = InvokeAsync(() => { if (!State.Signed) { adding = false; selectedId = null; } StateHasChanged(); });
     private void Navigate(string name) { State.Error = ""; State.Tab = name; }
     private void OpenAdd() { State.Error = ""; adding = true; }

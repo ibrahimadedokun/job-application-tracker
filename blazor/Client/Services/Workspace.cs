@@ -74,6 +74,8 @@ public sealed class Workspace(IJSRuntime js) : IAsyncDisposable
     private static string Message(Exception exception) => exception.Message.Split('\n')[0];
     public ValueTask<T> Request<T>(string path, string method = "GET", object? body = null) =>
         module!.InvokeAsync<T>("request", path, method, body);
+    public ValueTask ShowBilling(ElementReference panel) => module!.InvokeVoidAsync("showBilling", panel);
+    public ValueTask HideBilling() => module!.InvokeVoidAsync("hideBilling");
     public async Task Refresh() => Jobs = (await Request<List<Job>>("/api/jobs")).OrderByDescending(job => job.UpdatedAt).ToList();
     public Task SignIn() => Run(async () => await module!.InvokeVoidAsync("signIn"));
     public Task SignInAgain() => Run(async () => await module!.InvokeVoidAsync("signIn", true));

@@ -1,0 +1,15 @@
+@inject Workspace State
+@implements IAsyncDisposable
+
+<section @ref="panel" class="profile-settings billing-panel" aria-label="Billing"></section>
+
+@code {
+    private ElementReference panel;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await State.ShowBilling(panel);
+    }
+
+    public ValueTask DisposeAsync() => State.HideBilling();
+}

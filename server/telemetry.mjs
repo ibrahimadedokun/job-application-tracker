@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
 const routes = [
+  [/^\/api\/billing\/webhook$/, "billing-webhook"],
+  [
+    /^\/api\/billing(?:\/(?:checkout|cancel-checkout|portal|redeem))?$/,
+    "billing",
+  ],
   [/^\/api\/account\/closure$/, "account-closure"],
   [/^\/api\/profile$/, "profile"],
   [/^\/api\/export$/, "export"],

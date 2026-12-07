@@ -1,5 +1,6 @@
 import { app } from "@azure/functions";
 import { accountLifecycle } from "./shared/accounts.mjs";
+import { billingFromEnvironment } from "./shared/billing.mjs";
 import { createApi } from "./shared/application.mjs";
 import { createFoundryGenerator } from "./shared/foundry.mjs";
 import { createAzureHttpHandler } from "./http.mjs";
@@ -24,6 +25,11 @@ app.http("folio", {
   methods: ["GET", "POST", "PATCH", "DELETE"],
   authLevel: "anonymous",
   handler: createAzureHttpHandler({
-    api: createApi({ store, accounts, generate: createFoundryGenerator() }),
+    api: createApi({
+      store,
+      accounts,
+      billing: billingFromEnvironment(store),
+      generate: createFoundryGenerator(),
+    }),
   }),
 });

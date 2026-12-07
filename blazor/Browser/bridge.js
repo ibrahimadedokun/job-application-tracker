@@ -1,3 +1,4 @@
+import { mountBilling } from "../../src/billing-panel.js";
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
@@ -14,7 +15,8 @@ import {
 let config = {},
   manager,
   session,
-  dialogCleanup;
+  dialogCleanup,
+  billingCleanup;
 export async function initialize(receiver) {
   const response = await fetch("/config.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Workspace configuration is unavailable.");
@@ -198,4 +200,14 @@ export function closeDialog() {
 export function dispose() {
   closeDialog();
   session?.dispose();
+}
+
+export function showBilling(panel) {
+  billingCleanup?.();
+  billingCleanup = mountBilling(panel, request);
+}
+
+export function hideBilling() {
+  billingCleanup?.();
+  billingCleanup = undefined;
 }
