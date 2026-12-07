@@ -35,3 +35,10 @@ account_ledger = ""
 # Query the repository's actual OIDC subject prefix; new repositories use immutable IDs.
 # github_repository = "OWNER/REPOSITORY"
 # github_oidc_subject = "repo:OWNER@OWNER_ID/REPOSITORY@REPOSITORY_ID:ref:refs/heads/main"
+
+# Optional. Configure the external tenant and app as described in docs/deployment/onboarding.md first.
+# external_identity = {
+#   host      = "your-tenant.ciamlogin.com"
+#   tenant_id = "11111111-1111-4111-8111-111111111111"
+#   client_id = "22222222-2222-4222-8222-222222222222"
+# }

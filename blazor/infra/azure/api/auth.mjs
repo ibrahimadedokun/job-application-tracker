@@ -1,26 +1,31 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
 
 export function createAuthenticate({
   tenantId = process.env.ENTRA_TENANT_ID,
   clientId = process.env.ENTRA_CLIENT_ID,
   keySet,
+  host = "login.microsoftonline.com",
 } = {}) {
   if (
     ![tenantId, clientId].every((value) => /^[0-9a-f-]{36}$/i.test(value || ""))
   )
     throw new Error("Set ENTRA_TENANT_ID and ENTRA_CLIENT_ID to valid IDs.");
-  const issuer = `https://login.microsoftonline.com/${tenantId}/v2.0`;
+  if (
+    host !== "login.microsoftonline.com" &&
+    !/^[a-z0-9][a-z0-9-]*\.ciamlogin\.com$/.test(host)
+  )
+    throw new Error("Invalid Entra authority host.");
+  const issuer = `https://${host}/${tenantId}/v2.0`;
   const keys =
     keySet ||
     createRemoteJWKSet(
-      new URL(
-        `https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`,
-      ),
+      new URL(`https://${host}/${tenantId}/discovery/v2.0/keys`),
     );
   return async (authorization, { details = false, proof } = {}) => {
     const token = authorization?.match(/^Bearer (\S+)$/i)?.[1];
     if (!token) return null;
     try {
+      if (decodeJwt(token).iss !== issuer) return null;
       const { payload } = await jwtVerify(token, keys, {
         issuer,
         audience: clientId,
@@ -54,4 +59,22 @@ export function createAuthenticate({
       return null;
     }
   };
+}
+
+export function createWorkspaceAuthenticate({ directory, external } = {}) {
+  const verifyDirectory = createAuthenticate(directory);
+  if (!external?.host && !external?.tenantId && !external?.clientId)
+    return verifyDirectory;
+  if (
+    !external.host?.endsWith(".ciamlogin.com") ||
+    !external.tenantId ||
+    !external.clientId ||
+    external.tenantId.toLowerCase() ===
+      (directory?.tenantId || process.env.ENTRA_TENANT_ID)?.toLowerCase()
+  )
+    throw new Error("Configure a separate External ID tenant and application.");
+  const verifyExternal = createAuthenticate(external);
+  return async (authorization, options) =>
+    (await verifyDirectory(authorization, options)) ||
+    verifyExternal(authorization, options);
 }

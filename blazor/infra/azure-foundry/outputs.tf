@@ -3,6 +3,11 @@ output "deployment" {
     cloud   = "blazor-azure-foundry"
     web_url = local.web_url
     runtime_config = {
+      externalIdentity = var.external_identity == null ? null : {
+        authority = "https://${var.external_identity.host}/${var.external_identity.tenant_id}/v2.0"
+        clientId  = var.external_identity.client_id
+        scope     = "openid profile email api://${var.external_identity.client_id}/access_as_user"
+      }
       privacyUrl = var.privacy_url
       local      = false
       provider   = "azure"

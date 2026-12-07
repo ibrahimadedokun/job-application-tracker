@@ -100,3 +100,60 @@ test("signed-in sessions send bearer tokens and use Entra sign-out", async ({
     "http://127.0.0.1:5080/",
   );
 });
+
+test("public sign-up uses the external tenant and preserves directory sign-in", async ({
+  page,
+}) => {
+  await identityRoutes(page);
+  const host = "https://folio-customers.ciamlogin.com";
+  const externalTenant = "33333333-3333-4333-8333-333333333333";
+  const externalClient = "44444444-4444-4444-8444-444444444444";
+  const externalAuthority = `${host}/${externalTenant}/v2.0`;
+  const externalScope = `openid profile email api://${externalClient}/access_as_user`;
+  await page.route("**/config.json", (route) =>
+    route.fulfill({
+      json: {
+        local: false,
+        provider: "azure",
+        apiUrl: "",
+        authority,
+        clientId,
+        scope,
+        externalIdentity: {
+          authority: externalAuthority,
+          clientId: externalClient,
+          scope: externalScope,
+        },
+      },
+    }),
+  );
+  await page.route(`${host}/**`, (route) => {
+    if (route.request().url().includes("/.well-known/openid-configuration"))
+      return route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          issuer: externalAuthority,
+          authorization_endpoint: `${host}/${externalTenant}/oauth2/v2.0/authorize`,
+        },
+      });
+    return route.fulfill({ body: "Mock public sign-up" });
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Sign in or create an account" })
+    .click();
+  await expect(page).toHaveURL(
+    /folio-customers\.ciamlogin\.com\/.*\/authorize\?/,
+  );
+  const parameters = new URL(page.url()).searchParams;
+  expect(parameters.get("client_id")).toBe(externalClient);
+  expect(parameters.get("scope")).toBe(`${externalScope} offline_access`);
+  expect(parameters.get("code_challenge_method")).toBe("S256");
+
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Sign in with an existing directory account" })
+    .click();
+  await expect(page).toHaveURL(/login\.microsoftonline\.com\/.*\/authorize\?/);
+  expect(new URL(page.url()).searchParams.get("client_id")).toBe(clientId);
+});

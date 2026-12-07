@@ -158,6 +158,9 @@ resource "azapi_resource" "api" {
           AzureWebJobsStorage__clientId    = azapi_resource.identity.output.properties.clientId
           AZURE_CLIENT_ID                  = azapi_resource.identity.output.properties.clientId
           ENTRA_TENANT_ID                  = var.tenant_id
+          ENTRA_EXTERNAL_HOST              = var.external_identity == null ? "" : var.external_identity.host
+          ENTRA_EXTERNAL_TENANT_ID         = var.external_identity == null ? "" : var.external_identity.tenant_id
+          ENTRA_EXTERNAL_CLIENT_ID         = var.external_identity == null ? "" : var.external_identity.client_id
           ENTRA_CLIENT_ID                  = azuread_application_registration.browser.client_id
           ACCOUNT_LEDGER_URL               = var.account_ledger
           AZURE_STORAGE_ACCOUNT_URL        = "https://${local.storage_name}.blob.core.windows.net"

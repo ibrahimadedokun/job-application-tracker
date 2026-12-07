@@ -15,23 +15,16 @@ let config = {},
   manager,
   session,
   dialogCleanup;
+const identityKey = "folio.identity";
 export async function initialize(receiver) {
   const response = await fetch("/config.json", { cache: "no-store" });
   if (!response.ok) throw new Error("Workspace configuration is unavailable.");
   config = await response.json();
   if (config.local) return { config, signed: true };
-  manager = new UserManager({
-    authority: config.authority,
-    client_id: config.clientId,
-    redirect_uri: location.origin + "/",
-    post_logout_redirect_uri: location.origin + "/",
-    response_type: "code",
-    scope: signInScope(config),
-    userStore: new WebStorageStateStore({ store: window.sessionStorage }),
-    automaticSilentRenew: false,
-  });
-  session = createBrowserSession(manager, () =>
-    receiver.invokeMethodAsync("SessionExpired"),
+  selectIdentity(
+    config.externalIdentity &&
+      sessionStorage.getItem(identityKey) === "external",
+    receiver,
   );
   const parameters = new URLSearchParams(location.search);
   const freshSignIn = parameters.has("code") || parameters.has("error");
@@ -43,6 +36,25 @@ export async function initialize(receiver) {
     }
   }
   return { config, signed: await session.restore(freshSignIn) };
+}
+let workspaceReceiver;
+function selectIdentity(external, receiver = workspaceReceiver) {
+  workspaceReceiver = receiver;
+  session?.dispose();
+  const identity = external ? config.externalIdentity : config;
+  manager = new UserManager({
+    authority: identity.authority,
+    client_id: identity.clientId,
+    redirect_uri: location.origin + "/",
+    post_logout_redirect_uri: location.origin + "/",
+    response_type: "code",
+    scope: signInScope({ ...identity, provider: config.provider }),
+    userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+    automaticSilentRenew: false,
+  });
+  session = createBrowserSession(manager, () =>
+    receiver.invokeMethodAsync("SessionExpired"),
+  );
 }
 export async function request(path, method = "GET", body = null) {
   const user = await session?.getUser();
@@ -69,7 +81,11 @@ export async function request(path, method = "GET", body = null) {
   session?.requireActive();
   return data;
 }
-export function signIn(fresh = false) {
+export function signIn(fresh = false, external = false) {
+  if (!fresh && config.externalIdentity) {
+    sessionStorage.setItem(identityKey, external ? "external" : "directory");
+    selectIdentity(external);
+  }
   return manager.signinRedirect(
     fresh
       ? {

@@ -12,12 +12,53 @@ Each deployed installation issues or accepts its own identities. A first sign-in
 
 ## Azure, combo and Blazor with Microsoft Entra
 
-These templates trust one tenant. For an invitation-based launch, invite each person as a B2B guest in that tenant, then have them redeem the invitation using the account you invited. Assign the enterprise application when assignment is required by tenant policy. Review Conditional Access, external collaboration policy, consent requirements for `access_as_user`, guest lifecycle, recovery and access reviews. Users open Folio and choose **Sign in securely** using the invited account.
+By default these templates trust one tenant. For an invitation-based launch, invite each person as a B2B guest in that tenant, then have them redeem the invitation using the account you invited. Assign the enterprise application when assignment is required by tenant policy. Review Conditional Access, external collaboration policy, consent requirements for `access_as_user`, guest lifecycle, recovery and access reviews. Users open Folio and choose **Sign in securely** using the invited account.
 
 Run the same two-user isolation tests as for AWS, plus wrong-tenant, wrong-audience, expired-token and missing-scope checks. For Blazor, make sure the Entra app and Function endpoint belong to the same installation. Blazor can also be pointed at a compatible existing API through its host, with the API configured to permit that origin.
 
-Open registration for arbitrary visitors on an Azure-backed deployment requires a separately designed consumer identity flow, token validation, account recovery and an owner-migration strategy. Changing the issuer or owner identifier can strand existing records. Treat self-registration on Cognito and managed invitations on Entra as separate launch paths.
+Blazor Foundry can also accept [public sign-up through a separate Entra External ID tenant](#public-sign-up-for-blazor-foundry). The two identity routes use separate workspace IDs and can run side by side.
 
 ## Rollout
 
 Start with two fictional users, then run a small pilot. Check that the public privacy notice is visible before sign-in and on the Profile screen, that signed-in users can access support, and that identity and application records can be located for a verified rights request. Complete the [launch gates](../validation.md) before widening access.
+
+## Public sign-up for Blazor Foundry
+
+Use an [Entra External ID external tenant](https://learn.microsoft.com/en-us/entra/external-id/customers/overview-customers-ciam)
+for public OAuth/OpenID Connect sign-up. Add Google for users with a Google
+account and email one-time passcode as a fallback. Folio uses the Microsoft-hosted
+sign-up flow and authorization code with PKCE.
+
+1. Create or select an **external** tenant in the Microsoft Entra admin center.
+   In that tenant, create a Folio app registration. Register the exact deployed
+   Folio origin followed by `/` as a **Single-page application** redirect URI.
+   Keep the OAuth implicit grant boxes clear.
+2. In **Expose an API**, use `api://<external-app-client-id>` and expose a delegated
+   `access_as_user` scope. Set `api.requestedAccessTokenVersion` to `2` in the
+   application manifest. Configure API permission and consent for the SPA to use
+   that scope in the external tenant. Folio uses the same application ID for the
+   SPA, access token audience and authorized client.
+3. Create a [sign-up and sign-in user flow](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-user-flow-sign-up-sign-in-customers)
+   with **Email one-time passcode** and associate the Folio application with it.
+   To add [Google federation](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-google-federation-customers),
+   use Entra's Google callback URL in the Google OAuth client, save the Google
+   client credentials in the Entra admin center, and select Google in the
+   user flow. Complete Google's consent screen and publishing steps for the
+   intended audience. No Google client secret belongs in Folio.
+4. Set the `external_identity` object in the existing Foundry Terraform variables
+   to the external tenant's `<tenant-name>.ciamlogin.com` host, directory tenant ID
+   and application client ID. Review the plan in the existing state and apply.
+   Update the release metadata with the resulting `deployment` output, including
+   `runtime_config.externalIdentity`, and publish the paired web and API builds.
+   Use matching settings in both artifacts.
+5. In a private browser window, use **Sign in or create an account** with a fresh
+   Google account and with a different email using a code. Verify both can create
+   an application but cannot see each other's records. Confirm an existing user
+   can still select **Sign in with an existing directory account** and see their
+   existing records. Also verify sign-out and sign-in again.
+
+Folio keys workspaces by the verified tenant ID and object ID. An existing user
+who signs up through the external tenant gets a separate workspace even if they
+use the same email. Use the existing directory button for access to an existing
+workspace. Before public onboarding, publish the privacy notice for this
+installation and verify your chosen external-tenant account closure process.

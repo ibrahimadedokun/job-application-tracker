@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPair, SignJWT } from "jose";
-import { createAuthenticate } from "../auth.mjs";
+import { createAuthenticate, createWorkspaceAuthenticate } from "../auth.mjs";
 import { createFederatedCredentials } from "../credentials.mjs";
 import { createAzureHttpHandler } from "../http.mjs";
 import { createApi } from "../../../../../server/application.mjs";
@@ -165,5 +165,66 @@ test("standalone application requires consent and retains validated Bedrock vers
   assert.deepEqual(
     (await api({ method: "GET", path: "/api/jobs", user: "two" })).body,
     [],
+  );
+});
+
+test("external and directory accounts require their own issuer, app and signing keys", async () => {
+  const directory = {
+    host: "login.microsoftonline.com",
+    tenantId: "11111111-1111-4111-8111-111111111111",
+    clientId: "22222222-2222-4222-8222-222222222222",
+  };
+  const external = {
+    host: "folio-customers.ciamlogin.com",
+    tenantId: "33333333-3333-4333-8333-333333333333",
+    clientId: "44444444-4444-4444-8444-444444444444",
+  };
+  const keys = await Promise.all([
+    generateKeyPair("RS256"),
+    generateKeyPair("RS256"),
+  ]);
+  const authenticate = createWorkspaceAuthenticate({
+    directory: { ...directory, keySet: keys[0].publicKey },
+    external: { ...external, keySet: keys[1].publicKey },
+  });
+  const token = async (identity, key, patch = {}) =>
+    "Bearer " +
+    (await new SignJWT({
+      oid: "same-id",
+      tid: identity.tenantId,
+      scp: "access_as_user",
+      azp: identity.clientId,
+      ...patch,
+    })
+      .setProtectedHeader({ alg: "RS256" })
+      .setIssuer(`https://${identity.host}/${identity.tenantId}/v2.0`)
+      .setAudience(identity.clientId)
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(key));
+
+  assert.equal(
+    await authenticate(await token(directory, keys[0].privateKey)),
+    `${directory.tenantId}:same-id`,
+  );
+  assert.equal(
+    await authenticate(await token(external, keys[1].privateKey)),
+    `${external.tenantId}:same-id`,
+  );
+  assert.equal(
+    await authenticate(await token(external, keys[0].privateKey)),
+    null,
+  );
+  assert.equal(
+    await authenticate(
+      await token(external, keys[1].privateKey, { tid: directory.tenantId }),
+    ),
+    null,
+  );
+  assert.equal(
+    await authenticate(
+      await token(external, keys[1].privateKey, { scp: "openid" }),
+    ),
+    null,
   );
 });

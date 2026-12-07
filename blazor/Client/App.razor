@@ -11,6 +11,11 @@
         <p>One private place for your applications, your story,<br />and the opportunities ahead.</p>
         @if (State.Error.Length > 0) { <div role="alert" class="error">@State.Error</div> }
         @if (!State.Ready) { <Icon Name="loader" Class="spin" /> }
+        else if (State.Config.ExternalIdentity is not null)
+        {
+            <button class="primary" disabled="@State.Busy" @onclick="State.SignUp">Sign in or create an account <Icon Name="arrow" /></button>
+            <button class="secondary" disabled="@State.Busy" @onclick="State.SignIn">Sign in with an existing directory account</button>
+        }
         else { <button class="primary" disabled="@(State.Config.Local || State.Busy || string.IsNullOrEmpty(State.Config.Authority))" @onclick="State.SignIn">@(State.Config.LogoutUrl.Length > 0 ? "Sign in or create an account" : "Sign in securely") <Icon Name="arrow" /></button> }
         @if (State.Config.PrivacyUrl.Length > 0) { <a href="@State.Config.PrivacyUrl" target="_blank" rel="noreferrer">Privacy notice</a> }
         <span class="secure"><Icon Name="shield" /> Private by design. Yours to control.</span>

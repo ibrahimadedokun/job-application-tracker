@@ -2,6 +2,7 @@ import { app } from "@azure/functions";
 import { accountLifecycle } from "./shared/accounts.mjs";
 import { createApi } from "./shared/application.mjs";
 import { createFoundryGenerator } from "./shared/foundry.mjs";
+import { createWorkspaceAuthenticate } from "./auth.mjs";
 import { createAzureHttpHandler } from "./http.mjs";
 import { createAzureStore } from "./store.mjs";
 
@@ -24,6 +25,13 @@ app.http("folio", {
   methods: ["GET", "POST", "PATCH", "DELETE"],
   authLevel: "anonymous",
   handler: createAzureHttpHandler({
+    authenticate: createWorkspaceAuthenticate({
+      external: {
+        host: process.env.ENTRA_EXTERNAL_HOST,
+        tenantId: process.env.ENTRA_EXTERNAL_TENANT_ID,
+        clientId: process.env.ENTRA_EXTERNAL_CLIENT_ID,
+      },
+    }),
     api: createApi({ store, accounts, generate: createFoundryGenerator() }),
   }),
 });

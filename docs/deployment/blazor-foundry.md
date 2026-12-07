@@ -68,7 +68,7 @@ Edit `infra/azure-foundry/terraform.tfvars`:
 
 Local variable files and state are ignored by Git. They still require secure backup. Do not put credentials in variables or frontend configuration.
 
-The authentication registration is single-tenant. Members or invited guest users need access under your tenant's consent and Conditional Access policies. It is not an unrestricted consumer sign-up system. Review [onboarding](onboarding.md), [privacy](../privacy/README.md), and [account closure](../operations/account-closure.md) before opening access.
+The default registration serves members and invited guests of the workforce tenant. To enable consumer self-service sign-up alongside it, configure [Entra External ID](onboarding.md#public-sign-up-for-blazor-foundry). Review [privacy](../privacy/README.md) and [account closure](../operations/account-closure.md) before opening access.
 
 ## 3. Authenticate and check availability
 

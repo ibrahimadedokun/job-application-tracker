@@ -28,6 +28,9 @@ export function hostingConfiguration(config) {
     throw new Error(
       "Expected the HTTPS origin of this deployment's Function App.",
     );
+  const externalOrigin = config.externalIdentity
+    ? " " + new URL(config.externalIdentity.authority).origin
+    : "";
   return {
     navigationFallback: {
       rewrite: "/index.html",
@@ -47,7 +50,7 @@ export function hostingConfiguration(config) {
       { route: "/interop/*", headers: { "Cache-Control": "no-cache" } },
     ],
     globalHeaders: {
-      "Content-Security-Policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${origin.origin} https://login.microsoftonline.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com`,
+      "Content-Security-Policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${origin.origin} https://login.microsoftonline.com${externalOrigin}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com${externalOrigin}`,
       "Cache-Control": "no-cache",
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "X-Content-Type-Options": "nosniff",
@@ -81,6 +84,21 @@ export function runtimeConfiguration(deployment) {
     throw new Error("Invalid Blazor Entra/AI runtime configuration.");
   if (source.privacyUrl && new URL(source.privacyUrl).protocol !== "https:")
     throw new Error("The privacy notice must use HTTPS.");
+  const external = source.externalIdentity;
+  if (
+    external &&
+    (aiProvider !== "foundry" ||
+      !/^https:\/\/[a-z0-9][a-z0-9-]*\.ciamlogin\.com\/[a-f0-9-]{36}\/v2\.0$/i.test(
+        external.authority,
+      ) ||
+      !guid.test(new URL(external.authority).pathname.split("/")[1]) ||
+      new URL(external.authority).pathname ===
+        new URL(source.authority).pathname ||
+      !guid.test(external.clientId) ||
+      external.scope !==
+        `openid profile email api://${external.clientId}/access_as_user`)
+  )
+    throw new Error("Invalid Blazor External ID runtime configuration.");
   // Write only public, expected fields, even if an input file has other values.
   const config = {
     local: false,
@@ -92,6 +110,13 @@ export function runtimeConfiguration(deployment) {
     clientId: source.clientId,
     scope: source.scope,
     ...(source.privacyUrl && { privacyUrl: source.privacyUrl }),
+    ...(external && {
+      externalIdentity: {
+        authority: external.authority,
+        clientId: external.clientId,
+        scope: external.scope,
+      },
+    }),
   };
   hostingConfiguration(config);
   return config;

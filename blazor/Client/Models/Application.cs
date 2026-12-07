@@ -56,12 +56,15 @@ public class WorkspaceConfig
     public bool Demo { get; set; }
     public string ApiUrl { get; set; } = "";
     public string Provider { get; set; } = "";
+    public WorkspaceIdentity? ExternalIdentity { get; set; }
     public string Authority { get; set; } = "";
     public string ClientId { get; set; } = "";
     public string Scope { get; set; } = "";
     public string PrivacyUrl { get; set; } = "";
     public string LogoutUrl { get; set; } = "";
 }
+
+public record WorkspaceIdentity(string Authority, string ClientId, string Scope);
 
 public class Initialization
 {

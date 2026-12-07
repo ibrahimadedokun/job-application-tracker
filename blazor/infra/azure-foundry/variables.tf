@@ -194,3 +194,24 @@ variable "log_daily_quota_gb" {
     error_message = "Invalid log_daily_quota_gb; see the variable description and deployment guide."
   }
 }
+
+variable "external_identity" {
+  description = "Optional Entra External ID customer tenant and Folio application."
+  type = object({
+    host      = string
+    tenant_id = string
+    client_id = string
+  })
+  default = null
+
+  validation {
+    condition = var.external_identity == null ? true : (
+      can(regex("^[a-z0-9][a-z0-9-]*[.]ciamlogin[.]com$", var.external_identity.host)) &&
+      alltrue([for id in [var.external_identity.tenant_id, var.external_identity.client_id] :
+        can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", id))
+      ]) &&
+      lower(var.external_identity.tenant_id) != lower(var.tenant_id)
+    )
+    error_message = "Use the lowercase ciamlogin.com host, distinct external tenant UUID and external application client UUID."
+  }
+}

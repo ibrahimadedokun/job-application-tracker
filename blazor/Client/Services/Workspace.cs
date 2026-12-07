@@ -76,6 +76,7 @@ public sealed class Workspace(IJSRuntime js) : IAsyncDisposable
         module!.InvokeAsync<T>("request", path, method, body);
     public async Task Refresh() => Jobs = (await Request<List<Job>>("/api/jobs")).OrderByDescending(job => job.UpdatedAt).ToList();
     public Task SignIn() => Run(async () => await module!.InvokeVoidAsync("signIn"));
+    public Task SignUp() => Run(async () => await module!.InvokeVoidAsync("signIn", false, true));
     public Task SignInAgain() => Run(async () => await module!.InvokeVoidAsync("signIn", true));
     public async Task RequestClosure(string confirmation)
     {
