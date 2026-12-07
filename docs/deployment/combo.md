@@ -47,7 +47,7 @@ The [career-editor prompt](../../server/core.mjs) is sent in Converse's `system`
 
 Haiku requests use a JSON Schema through `outputConfig.textFormat`; `BEDROCK_STRUCTURED_OUTPUT` also enables it for opaque application profiles. Application validation enforces document and metadata bounds. CV-only input generates a companion cover letter.
 
-The adapter uses a 7,000-token ceiling, temperature 0.35 and a shared 55-second deadline. It makes at most one corrective call for invalid completed output, with at least five seconds remaining. Refusals, truncation, provider errors and timeouts are not retried. Invalid results are never saved. Validation warnings exclude document text and credentials.
+The adapter uses a 7,500-token ceiling, temperature 0.35 and a shared 75-second deadline. It makes at most one corrective call for invalid completed output, with at least five seconds remaining. Refusals, truncation, provider errors and timeouts are not retried. Invalid results are never saved. Validation warnings exclude document text and credentials.
 
 The first use of a schema can exceed this deadline because Bedrock compiles its grammar. The corrective path does not extend the deadline or retry timeouts. See [AWS structured-output guidance](https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html).
 

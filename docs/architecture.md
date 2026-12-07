@@ -139,8 +139,8 @@ List/export reads include complete document histories. Application-level paginat
 | Job description                | 18,000 characters; at least 60 for tailoring     |
 | Browser file / PDF             | 10 MB / three pages                              |
 | Generated CV / letter          | 30,000 / 16,000 characters                       |
-| Model output                   | 7,000 tokens                                     |
-| Bedrock deadline               | 24 seconds on AWS/local; 55 seconds on combo     |
+| Model output                   | 7,500 tokens on Bedrock; 7,000 on Foundry        |
+| Bedrock deadline               | 24 seconds on AWS/local; 75 seconds on combo     |
 | Foundry deadline               | 55 seconds                                       |
 | Federation token / STS request | Ten seconds each                                 |
 

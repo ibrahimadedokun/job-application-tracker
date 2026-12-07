@@ -118,7 +118,7 @@ test("Bedrock requests use Claude Haiku 4.5 sampling without provider-specific r
       promptFor({}, {}).system,
       "The model request must include the career editor system prompt",
     );
-    assert.equal(captured.inferenceConfig.maxTokens, 7000);
+    assert.equal(captured.inferenceConfig.maxTokens, 7500);
     assert.equal(captured.inferenceConfig.temperature, 0.35);
     assert.equal(captured.additionalModelRequestFields, undefined);
     if (

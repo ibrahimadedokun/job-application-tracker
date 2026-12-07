@@ -96,7 +96,7 @@ export function createBedrockGenerator({
           system: [...prompt.system, ...(correction ? [correction] : [])],
           ...(structuredOutput ? { outputConfig: documentFormat } : {}),
           inferenceConfig: {
-            maxTokens: 7000,
+            maxTokens: 7500,
             temperature: 0.35,
           },
         }),

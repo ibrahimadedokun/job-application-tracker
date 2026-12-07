@@ -34,7 +34,7 @@ app.http("folio", {
     api: createApi({
       store,
       accounts,
-      generate: createBedrockGenerator({ client, timeoutMs: 55000 }),
+      generate: createBedrockGenerator({ client, timeoutMs: 75000 }),
     }),
   }),
 });
