@@ -120,6 +120,13 @@ export function createFoundryGenerator({
         { status: 502 },
       );
     }
+    // Some model responses double-escape line breaks inside otherwise valid JSON.
+    // Decode only document line separators, never arbitrary JSON escapes or sources.
+    for (const field of ["cv", "coverLetter"])
+      if (typeof document?.[field] === "string")
+        document[field] = document[field]
+          .replace(/\\r\\n|\\n|\\r/g, "\n")
+          .replace(/\r\n?/g, "\n");
     const parsed = resultSchema.safeParse(document);
     if (!parsed.success) {
       diagnostic(

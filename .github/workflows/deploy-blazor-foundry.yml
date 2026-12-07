@@ -1,0 +1,69 @@
+name: Deploy Blazor Foundry
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blazor-foundry-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            blazor/package-lock.json
+            blazor/infra/azure-foundry/api/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - run: npm ci
+      - run: npm ci --prefix blazor
+      - run: npm test
+      - run: npm run foundry:check --prefix blazor
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: blazor/infra/azure-foundry/api
+      - name: Check Blazor document previews and DOCX downloads
+        working-directory: blazor
+        run: |
+          npx playwright install --with-deps chromium
+          npm test -- tests/versions.spec.js
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_SUBSCRIPTION_ID }}
+      - name: Publish the existing Blazor Foundry installation
+        working-directory: blazor
+        shell: pwsh
+        run: ./infra/azure-foundry/publish.ps1 -OutputsFile ./infra/azure-foundry/deployment.public.json
+      - name: Verify the published site
+        working-directory: blazor
+        shell: pwsh
+        run: |
+          $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
+          node ./infra/azure-foundry/smoke.mjs $deployment.web_url
+          if ($LASTEXITCODE -ne 0) { throw 'Live deployment smoke test failed.' }
+      - name: Sign out of Azure
+        if: always()
+        run: az logout

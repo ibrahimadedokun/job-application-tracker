@@ -84,7 +84,7 @@
     private async Task UploadCv() => await State.Run(async () => { var text = await State.Extract(cvInput, 24000); if (text is not null) cv = text; });
     private async Task UploadCover() => await State.Run(async () => { var text = await State.Extract(coverInput, 12000); if (text is not null) cover = text; });
     private async Task Delete() { if (await State.Run(() => State.Delete(JobId))) await OnClose.InvokeAsync(); }
-    private static (string Title, string Body, string Suffix)[] Documents(DocumentVersion version) => [("Tailored CV", version.Cv, "cv"), ("Tailored cover letter", version.CoverLetter, "cover-letter")];
+    private static (string Title, string Body, string Suffix)[] Documents(DocumentVersion version) => [("Tailored CV", DocumentText.NormalizeLineBreaks(version.Cv), "cv"), ("Tailored cover letter", DocumentText.NormalizeLineBreaks(version.CoverLetter), "cover-letter")];
     [JSInvokable] public async Task CloseDialog() { if (!State.Busy) await OnClose.InvokeAsync(); }
     public async ValueTask DisposeAsync() { State.Changed -= OnChanged; await State.CloseDialog(); receiver?.Dispose(); }
 }

@@ -1,0 +1,21 @@
+{
+  "cloud": "blazor-azure-foundry",
+  "release": {
+    "api_name": "folio-dev-blazor-foundry-api-fd3e4e96dffb",
+    "resource_group": "folio-dev-blazor-foundry",
+    "subscription_id": "b20e4972-a345-4df5-9fa5-476d2ea86e7c",
+    "tenant_id": "4f1a16bd-a6ad-4949-94b4-afaa1ca2b5f4",
+    "web_name": "folio-dev-blazor-foundry-web-fd3e4e96dffb"
+  },
+  "runtime_config": {
+    "aiProvider": "foundry",
+    "apiUrl": "https://folio-dev-blazor-foundry-api-fd3e4e96dffb.azurewebsites.net",
+    "authority": "https://login.microsoftonline.com/4f1a16bd-a6ad-4949-94b4-afaa1ca2b5f4/v2.0",
+    "clientId": "1c938c2f-fbee-467c-99e4-da390a31c93f",
+    "local": false,
+    "privacyUrl": "",
+    "provider": "azure",
+    "scope": "openid profile email api://1c938c2f-fbee-467c-99e4-da390a31c93f/access_as_user"
+  },
+  "web_url": "https://gentle-sea-07a3c4c0f.3.azurestaticapps.net"
+}

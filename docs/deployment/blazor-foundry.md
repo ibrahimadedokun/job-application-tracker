@@ -123,7 +123,33 @@ Apply provisions infrastructure and the model deployment; publication builds Vit
 
 There is no separate agent-provisioning step: model selection, instructions, and schema are sent with each isolated Responses request. Managed identity/RBAC propagation can take time after apply. Retry publication after resolving deployment errors; do not create empty state over the partially provisioned installation.
 
-## 6. Verify the live deployment
+## 6. Automatic deployment from GitHub main
+
+The repository includes `.github/workflows/deploy-blazor-foundry.yml`. Every push to `main` runs application tests, mocked infrastructure checks, dependency auditing, and Blazor preview/DOCX regression tests, then publishes the existing API and frontend. Manual runs also require `main`. Deployments run sequentially and finish with a public smoke check.
+
+The workflow authenticates with [GitHub OIDC and Azure Login](https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect). It uses no client secret. The optional Terraform `github.tf` creates a dedicated publisher registration, a main-branch federated credential, and Contributor assignments scoped to just the Function and Static Web App. The pipeline cannot apply Terraform or modify the model, storage, or account-level roles with those assignments.
+
+To bootstrap a different installation, use GitHub CLI with repository administration access and Azure CLI with the deployment permissions described above. Query the repository's current subject prefix; do not assume it uses the legacy `repo:OWNER/REPO` format. GitHub can include immutable owner/repository IDs:
+
+```powershell
+gh api repos/OWNER/REPO/actions/oidc/customization/sub
+```
+
+Set `github_repository = "OWNER/REPO"` and `github_oidc_subject` to that `sub_claim_prefix` followed by `:ref:refs/heads/main` in the local Terraform variables. Review and apply a new saved plan. Then, from `blazor`:
+
+```powershell
+$publisher = terraform -chdir=infra/azure-foundry output -json github_actions | ConvertFrom-Json
+gh variable set BLAZOR_FOUNDRY_AZURE_CLIENT_ID --body $publisher.client_id
+gh variable set BLAZOR_FOUNDRY_AZURE_TENANT_ID --body $publisher.tenant_id
+gh variable set BLAZOR_FOUNDRY_AZURE_SUBSCRIPTION_ID --body $publisher.subscription_id
+terraform -chdir=infra/azure-foundry output -json deployment | Set-Content infra/azure-foundry/deployment.public.json
+```
+
+Commit `deployment.public.json` with the workflow. It contains only public runtime configuration and resource identifiers. Never commit Terraform state, variable files, deployment tokens, or access tokens. The publisher accepts `-OutputsFile` so a fresh Actions runner does not need private Terraform state. Local publishing without that argument still reads the current state. After changing resource names, site URL, tenant, browser registration, or privacy URL through Terraform, regenerate the public metadata and review it before pushing. If recreating the publisher identity, update the repository variables as well.
+
+The configured live installation is `folio-dev-blazor-foundry`. The workflow publishes to that installation; it does not create environments or migrate data. A failed validation prevents publication. If login fails, compare the exact GitHub OIDC subject with the Terraform credential and verify all three repository variables.
+
+## 7. Verify the live deployment
 
 Use `deployment.web_url` from Terraform output:
 

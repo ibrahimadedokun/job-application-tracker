@@ -130,3 +130,49 @@ test("Foundry rejects unsafe configuration before invoking a provider", () => {
   for (const maxOutputTokens of [0, 20000, 1.5])
     assert.throws(() => createFoundryGenerator({ client, maxOutputTokens }));
 });
+
+test("Foundry normalizes double-escaped document line breaks before saving while preserving sources", async () => {
+  const original = {
+    ...source,
+    cv: String.raw`Original CV with literal \n notation and factual JavaScript experience.`,
+  };
+  const cv = String.raw`Alex Example\r\n\r\nExperience\nBuilds accessible applications. Path C:\tools\cv.txt and literal \t.`;
+  const letter = "Dear team,\n\nI build accessible applications.\r\nThank you.";
+  let saved;
+  const generate = createFoundryGenerator({
+    client: {
+      responses: {
+        create: async () => ({
+          status: "completed",
+          output_text: JSON.stringify({ ...output, cv, coverLetter: letter }),
+        }),
+      },
+    },
+  });
+  const api = createApi({
+    generate,
+    store: {
+      get: async () => job,
+      put: async (_user, record) => {
+        saved = record;
+      },
+    },
+  });
+  const response = await api({
+    method: "POST",
+    path: `/api/jobs/${job.id}/tailor`,
+    body: original,
+    user: "fictional",
+  });
+  assert.equal(response.status, 201);
+  assert.equal(
+    saved.versions[0].cv,
+    "Alex Example\n\nExperience\nBuilds accessible applications. Path C:\\tools\\cv.txt and literal \\t.",
+  );
+  assert.equal(
+    saved.versions[0].coverLetter,
+    "Dear team,\n\nI build accessible applications.\nThank you.",
+  );
+  assert.equal(saved.versions[0].source.cv, original.cv);
+  assert.equal(saved.versions[0].source.coverLetter, original.coverLetter);
+});

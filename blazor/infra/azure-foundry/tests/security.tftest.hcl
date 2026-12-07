@@ -24,12 +24,14 @@ override_resource {
   values          = { id = "/subscriptions/11111111-1111-4111-8111-111111111111/resourceGroups/test/providers/Microsoft.Storage/storageAccounts/teststorage" }
 }
 override_resource {
-  target = azapi_resource.web
-  values = { output = { properties = { defaultHostname = "test.azurestaticapps.net" } } }
+  target          = azapi_resource.web
+  override_during = plan
+  values          = { id = "/subscriptions/11111111-1111-4111-8111-111111111111/resourceGroups/test/providers/Microsoft.Web/staticSites/test", output = { properties = { defaultHostname = "test.azurestaticapps.net" } } }
 }
 override_resource {
-  target = azapi_resource.api
-  values = { output = { properties = { defaultHostName = "test.azurewebsites.net" } } }
+  target          = azapi_resource.api
+  override_during = plan
+  values          = { id = "/subscriptions/11111111-1111-4111-8111-111111111111/resourceGroups/test/providers/Microsoft.Web/sites/test", output = { properties = { defaultHostName = "test.azurewebsites.net" } } }
 }
 run "cheap_private_managed_defaults" {
   command = plan
@@ -122,4 +124,29 @@ run "reject_unbounded_token_limit" {
   command = plan
   variables { ai_max_output_tokens = 100000 }
   expect_failures = [var.ai_max_output_tokens]
+}
+
+run "github_publisher_is_restricted_to_main_and_hosting_resources" {
+  command = plan
+  variables {
+    github_repository   = "example/repository"
+    github_oidc_subject = "repo:example@123/repository@456:ref:refs/heads/main"
+  }
+  assert {
+    condition     = azuread_application_federated_identity_credential.github[0].subject == var.github_oidc_subject && length(azuread_application_federated_identity_credential.github[0].audiences) == 1 && contains(azuread_application_federated_identity_credential.github[0].audiences, "api://AzureADTokenExchange")
+    error_message = "The publisher must trust the exact repository main branch and Azure token audience."
+  }
+  assert {
+    condition     = keys(azapi_resource.github_publish_roles) == ["api", "web"] && azapi_resource.github_publish_roles["api"].parent_id == azapi_resource.api.id && azapi_resource.github_publish_roles["web"].parent_id == azapi_resource.web.id
+    error_message = "Publishing access must be scoped only to this Function and Static Web App."
+  }
+}
+
+run "reject_github_trust_for_other_branches" {
+  command = plan
+  variables {
+    github_repository   = "example/repository"
+    github_oidc_subject = "repo:example/repository:ref:refs/heads/untrusted"
+  }
+  expect_failures = [var.github_oidc_subject]
 }

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch] $SkipBuild)
+param([switch] $SkipBuild, [string] $OutputsFile)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $blazorRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -12,8 +12,12 @@ function Invoke-AzJson([string[]] $Arguments) {
     if ($result) { return ($result | Out-String | ConvertFrom-Json) }
 }
 
-$raw = & terraform "-chdir=$PSScriptRoot" output -json deployment
-if ($LASTEXITCODE -ne 0) { throw 'Apply the Terraform plan in this directory before publishing.' }
+if ($OutputsFile) {
+    $raw = Get-Content -LiteralPath $OutputsFile -Raw
+} else {
+    $raw = & terraform "-chdir=$PSScriptRoot" output -json deployment
+    if ($LASTEXITCODE -ne 0) { throw 'Apply the Terraform plan in this directory before publishing.' }
+}
 $deployment = ($raw | Out-String | ConvertFrom-Json)
 if ($deployment.cloud -ne 'blazor-azure-foundry') { throw 'Expected outputs from the independent Blazor installation.' }
 $release = $deployment.release

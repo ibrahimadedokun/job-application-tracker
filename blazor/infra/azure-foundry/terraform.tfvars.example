@@ -30,3 +30,8 @@ extra_origins     = []
 
 # Optional separate account-closure ledger; see the guide before enabling.
 account_ledger = ""
+
+# Optional passwordless GitHub Actions publishing from main.
+# Query the repository's actual OIDC subject prefix; new repositories use immutable IDs.
+# github_repository = "OWNER/REPOSITORY"
+# github_oidc_subject = "repo:OWNER@OWNER_ID/REPOSITORY@REPOSITORY_ID:ref:refs/heads/main"

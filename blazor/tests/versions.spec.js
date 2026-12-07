@@ -2,6 +2,73 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import mammoth from "mammoth";
 
+test("older tailored documents render escaped line breaks as paragraphs in preview and DOCX", async ({
+  page,
+}) => {
+  const cv = String.raw`Alex Example\r\n\r\nExperience\nBuilt accessible JavaScript applications.`;
+  const coverLetter = String.raw`Dear hiring team,\n\nI build accessible applications.\nKind regards, Alex.`;
+  const original = String.raw`An original CV retaining literal \n notation and factual experience.`;
+  await page.route("**/api/jobs", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    await route.fulfill({
+      json: [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          company: "Line Break Fixture",
+          role: "Engineer",
+          status: "Applied",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          versions: [
+            {
+              id: "22222222-2222-4222-8222-222222222222",
+              createdAt: new Date().toISOString(),
+              cv,
+              coverLetter,
+              changes: [],
+              missingKeywords: [],
+              source: { cv: original, coverLetter: "" },
+            },
+          ],
+        },
+      ],
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Documents", exact: true }).click();
+  await page
+    .locator(".document-card")
+    .filter({ hasText: "Line Break Fixture" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const documents = dialog.locator(".document-preview pre");
+  await expect(documents).toHaveCount(2);
+  expect(await documents.nth(0).textContent()).toBe(
+    "Alex Example\n\nExperience\nBuilt accessible JavaScript applications.",
+  );
+  expect(await documents.nth(1).textContent()).toBe(
+    "Dear hiring team,\n\nI build accessible applications.\nKind regards, Alex.",
+  );
+  for (let index = 0; index < 2; index++) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Download DOCX" }).nth(index).click(),
+    ]);
+    const extracted = await mammoth.extractRawText({
+      buffer: await readFile(await download.path()),
+    });
+    expect(extracted.value).not.toContain(String.raw`\n`);
+    expect(extracted.value).not.toContain(String.raw`\r`);
+    expect(extracted.value).toContain(
+      index === 0 ? "Experience\n\nBuilt accessible" : "Dear hiring team,\n\n",
+    );
+  }
+  await dialog.getByText("Original documents", { exact: true }).click();
+  expect(await dialog.locator("details pre").first().textContent()).toBe(
+    original,
+  );
+});
+
 test("saved versions keep their originals and open from the documents library", async ({
   page,
   request,
