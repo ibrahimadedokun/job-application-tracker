@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { checkSessionRenewal } from "../session-renewal.js";
 
 const tenant = "11111111-1111-4111-8111-111111111111";
 const clientId = "22222222-2222-4222-8222-222222222222";
 const authority = `https://login.microsoftonline.com/${tenant}/v2.0`;
 const scope = `openid profile email api://${clientId}/access_as_user`;
+const tokenEndpoint = `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`;
 
 async function azureRoutes(page) {
   // Exercise the Azure CSP rather than the AWS preview's deployment policy.
@@ -37,7 +39,7 @@ async function azureRoutes(page) {
         json: {
           issuer: authority,
           authorization_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/authorize`,
-          token_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`,
+          token_endpoint: tokenEndpoint,
           end_session_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/logout`,
           jwks_uri: `https://login.microsoftonline.com/${tenant}/discovery/v2.0/keys`,
         },
@@ -57,10 +59,22 @@ test("Azure sign-in requests the delegated API scope with PKCE", async ({
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page).toHaveURL(/login\.microsoftonline\.com\/.*\/authorize\?/);
   const parameters = new URL(page.url()).searchParams;
-  expect(parameters.get("scope")).toBe(scope);
+  expect(parameters.get("scope")).toBe(`${scope} offline_access`);
   expect(parameters.get("code_challenge_method")).toBe("S256");
   expect(parameters.get("code_challenge")).toBeTruthy();
   expect(parameters.get("client_id")).toBe(clientId);
+});
+
+test("Azure sessions renew while active and expire 20 minutes after the last interaction", async ({
+  page,
+}) => {
+  await azureRoutes(page);
+  await checkSessionRenewal(page, expect, {
+    authority,
+    clientId,
+    scope,
+    tokenEndpoint,
+  });
 });
 
 test("Azure sessions send the access token and use Entra sign-out", async ({
@@ -68,6 +82,7 @@ test("Azure sessions send the access token and use Entra sign-out", async ({
 }) => {
   await azureRoutes(page);
   let authorization;
+  await page.route("**/api/profile", (route) => route.fulfill({ json: null }));
   await page.route("**/api/jobs", (route) => {
     authorization = route.request().headers().authorization;
     return route.fulfill({ json: [] });

@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "functionTimeout": "00:02:00",
+  "logging": {
+    "logLevel": {
+      "default": "Warning",
+      "Function.folio.User": "Information"
+    }
+  },
+  "extensions": {
+    "http": { "routePrefix": "api" }
+  }
+}

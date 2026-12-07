@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { Document, Packer, Paragraph } from "docx";
 
-test("expired production sessions return to sign-in", async ({ page }) => {
+test("production sessions return to sign-in after 20 idle minutes", async ({
+  page,
+}) => {
+  await page.clock.install();
   const authority = "https://cognito-idp.eu-west-2.amazonaws.com/test-pool";
   const clientId = "test-browser-client";
   await page.route("**/config.json", (route) =>
@@ -10,6 +13,8 @@ test("expired production sessions return to sign-in", async ({ page }) => {
   await page.route("**/api/jobs", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(
     ({ authority, clientId }) => {
+      if (sessionStorage.getItem("session-seeded")) return;
+      sessionStorage.setItem("session-seeded", "true");
       sessionStorage.setItem(
         `oidc.user:${authority}:${clientId}`,
         JSON.stringify({
@@ -17,7 +22,7 @@ test("expired production sessions return to sign-in", async ({ page }) => {
           token_type: "Bearer",
           scope: "openid email profile",
           profile: { sub: "test-user" },
-          expires_at: Math.floor(Date.now() / 1000) + 3,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
         }),
       );
     },
@@ -27,16 +32,19 @@ test("expired production sessions return to sign-in", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Your next chapter, organised." }),
   ).toBeVisible();
+  await page.clock.fastForward("19:00");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.clock.fastForward("01:00");
   await expect(page.getByRole("alert")).toContainText(
     "Your session has expired",
-    { timeout: 10000 },
   );
   await expect(
     page.getByRole("button", { name: "Sign in securely" }),
   ).toBeEnabled();
+  await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Your next chapter, organised." }),
-  ).toBeHidden();
+    page.getByRole("button", { name: "Sign in securely" }),
+  ).toBeEnabled();
 });
 
 function createPdf(text) {
@@ -179,7 +187,7 @@ test("create, search, update, tailor, download, export, delete and mobile layout
   await page
     .getByRole("button", { name: "Delete application & documents" })
     .click();
-  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Frontend Engineer", exact: true }),

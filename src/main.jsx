@@ -21,6 +21,7 @@ import {
   Building2,
   ExternalLink,
   LoaderCircle,
+  UserRound,
   Leaf,
 } from "lucide-react";
 import "@fontsource/dm-sans/latin-400.css";
@@ -30,9 +31,15 @@ import "@fontsource/dm-sans/latin-700.css";
 import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
 import "@fontsource/manrope/latin-800.css";
+import {
+  createBrowserSession,
+  sessionExpiredMessage,
+  signInScope,
+} from "./browser-session.js";
 import "./styles.css";
 let config = {},
-  manager;
+  manager,
+  session;
 const stages = [
   "Saved",
   "Applied",
@@ -52,21 +59,27 @@ const initial = {
 };
 const applicationsPerPage = 10;
 async function request(path, options = {}) {
-  const user = manager ? await manager.getUser() : null;
-  if (manager && (!user || user.expired))
-    throw new Error("Your session has expired. Sign in again to continue.");
+  const user = await session?.getUser();
   const res = await fetch((config.apiUrl || "") + path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
       ...(user ? { Authorization: `Bearer ${user.access_token}` } : {}),
+      ...(path === "/api/account/closure" &&
+      config.provider === "azure" &&
+      user?.id_token
+        ? { "X-Folio-Sign-In-Proof": user.id_token }
+        : {}),
     },
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({ error: "Request failed." }));
+    session?.requireActive();
     throw new Error(e.error || "Request failed.");
   }
-  return res.status === 204 ? null : res.json();
+  const data = res.status === 204 ? null : await res.json();
+  session?.requireActive();
+  return data;
 }
 function download(name, text, type = "text/plain") {
   downloadBlob(name, new Blob([text], { type }));
@@ -138,10 +151,12 @@ function getPageHeading(tab) {
   const headings = {
     Overview: "Your next chapter, organised.",
     Documents: "Your story, thoughtfully told.",
+    Profile: "Your profile",
   };
   return headings[tab] || "Good things are in progress.";
 }
 function getPageDescription(tab) {
+  if (tab === "Profile") return "Personalise your private workspace.";
   if (tab === "Documents")
     return "Every tailored CV and cover letter, saved with its opportunity.";
   return "A little structure for the big things ahead. You’ve got this.";
@@ -185,10 +200,113 @@ const samples = [
       "Help make money work for everyone through clear and accessible product design. Collaborate with researchers and engineers to create inclusive digital banking experiences.",
   },
 ];
+const emptyProfile = { displayName: "", headline: "" };
+
+function PrivacyLink() {
+  return config?.privacyUrl ? (
+    <a href={config.privacyUrl} target="_blank" rel="noreferrer">
+      Privacy notice
+    </a>
+  ) : null;
+}
+
+function AccountClosure({ onClosed }) {
+  const [status, setStatus] = useState(null);
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    let active = true;
+    request("/api/account/closure").then(
+      (result) => {
+        if (active) setStatus(result);
+      },
+      (failure) => {
+        if (active) setError(failure.message);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (status && !status.enabled) return null;
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setPending(true);
+    try {
+      if (!status.recentSignIn) {
+        await manager.signinRedirect({
+          prompt: "login",
+          max_age: 1,
+          extraQueryParams:
+            config.provider === "azure"
+              ? {
+                  claims: JSON.stringify({
+                    id_token: { auth_time: { essential: true } },
+                  }),
+                }
+              : undefined,
+        });
+        return;
+      }
+      await request("/api/account/closure", {
+        method: "POST",
+        body: JSON.stringify({ confirmation }),
+      });
+      await onClosed();
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <section className="danger-zone" aria-label="Account closure">
+      {error && <p role="alert">{error}</p>}
+      {status?.pending ? (
+        <p>Account closure has been requested.</p>
+      ) : (
+        status?.enabled && (
+          <form onSubmit={submit}>
+            <h2>Delete account</h2>
+            <p>
+              This removes your profile, applications and documents. Export your
+              data first. Recovery copies expire under the privacy notice.
+            </p>
+            {status.recentSignIn && (
+              <label>
+                Type DELETE to confirm
+                <input
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+            )}
+            <button
+              className="danger"
+              disabled={
+                pending || (status.recentSignIn && confirmation !== "DELETE")
+              }
+            >
+              {status.recentSignIn
+                ? "Request account deletion"
+                : "Sign in again to delete account"}
+            </button>
+          </form>
+        )
+      )}
+    </section>
+  );
+}
+
 function App() {
   const [ready, setReady] = useState(false),
     [signed, setSigned] = useState(false),
     [jobs, setJobs] = useState([]),
+    [profile, setProfile] = useState(null),
+    [profileForm, setProfileForm] = useState(null),
     [tab, setTab] = useState("Overview"),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All applications"),
@@ -229,30 +347,34 @@ function App() {
             redirect_uri: location.origin + "/",
             post_logout_redirect_uri: location.origin + "/",
             response_type: "code",
-            scope: config.scope || "openid email profile",
+            scope: signInScope(config),
             userStore: new WebStorageStateStore({
               store: window.sessionStorage,
             }),
             automaticSilentRenew: false,
           });
-          manager.events.addAccessTokenExpired(() => {
+          session = createBrowserSession(manager, () => {
             setSigned(false);
             setJobs([]);
+            setProfile(null);
+            setProfileForm(null);
+            setTab("Overview");
             setSelected(null);
             setModal(false);
-            setError("Your session has expired. Sign in again to continue.");
+            setError(sessionExpiredMessage);
           });
           const params = new URLSearchParams(location.search);
-          if (params.has("code") || params.has("error")) {
+          const freshSignIn = params.has("code") || params.has("error");
+          if (freshSignIn) {
             try {
               await manager.signinRedirectCallback();
             } finally {
               history.replaceState({}, "", location.pathname);
             }
           }
-          const user = await manager.getUser();
-          setSigned(!!user && !user.expired);
-          if (user && !user.expired) await refresh();
+          const signedIn = await session.restore(freshSignIn);
+          setSigned(signedIn);
+          if (signedIn) await refresh();
         } else {
           setSigned(true);
           await refresh();
@@ -264,7 +386,21 @@ function App() {
         setLoading(false);
       }
     })();
+    return () => session?.dispose();
   }, []);
+  useEffect(() => {
+    if (!signed) return;
+    let active = true;
+    void request("/api/profile").then(
+      (current) => {
+        if (active) setProfile(current);
+      },
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [signed]);
   const perform = async (fn) => {
     setError("");
     setBusy(true);
@@ -275,6 +411,33 @@ function App() {
     } finally {
       setBusy(false);
     }
+  };
+  const exportData = async () => {
+    download(
+      "folio-export.json",
+      JSON.stringify(await request("/api/export"), null, 2),
+      "application/json",
+    );
+  };
+  const openProfile = () => {
+    setTab("Profile");
+    setProfileForm(null);
+    void perform(async () => {
+      const current = await request("/api/profile");
+      setProfile(current);
+      setProfileForm(current || emptyProfile);
+    });
+  };
+  const signOut = async () => {
+    session.end();
+    if (config.provider === "azure") {
+      await manager.signoutRedirect();
+      return;
+    }
+    await manager.removeUser();
+    location.assign(
+      `${config.logoutUrl}?client_id=${encodeURIComponent(config.clientId)}&logout_uri=${encodeURIComponent(location.origin + "/")}`,
+    );
   };
   const save = (e) => {
     e.preventDefault();
@@ -388,9 +551,13 @@ function App() {
             disabled={!manager || busy}
             onClick={() => void perform(() => manager.signinRedirect())}
           >
-            Sign in securely <ArrowRight size={17} />
+            {config?.logoutUrl
+              ? "Sign in or create an account"
+              : "Sign in securely"}{" "}
+            <ArrowRight size={17} />
           </button>
         )}
+        <PrivacyLink />
         <span className="secure">
           <ShieldCheck size={16} /> Private by design. Yours to control.
         </span>
@@ -411,11 +578,13 @@ function App() {
             ["Overview", LayoutDashboard],
             ["Applications", BriefcaseBusiness],
             ["Documents", FileText],
+            ["Profile", UserRound],
           ].map(([name, Icon]) => (
             <button
               key={name}
               className={tab === name ? "nav active" : "nav"}
-              onClick={() => setTab(name)}
+              aria-current={tab === name ? "page" : undefined}
+              onClick={name === "Profile" ? openProfile : () => setTab(name)}
             >
               <Icon size={19} />
               {name}
@@ -446,47 +615,25 @@ function App() {
           <span>
             <ShieldCheck size={17} /> Your data, your control
           </span>
-          <button
-            onClick={() =>
-              void perform(async () =>
-                download(
-                  "folio-export.json",
-                  JSON.stringify(await request("/api/export"), null, 2),
-                  "application/json",
-                ),
-              )
-            }
-          >
+          <button onClick={() => void perform(exportData)}>
             <Download size={16} />
             Export my data
           </button>
           <div className="profile">
-            <div className="avatar">{config.local ? "D" : "Y"}</div>
+            <div className="avatar">
+              {profile?.displayName?.[0]?.toUpperCase() ||
+                (config.local ? "D" : "Y")}
+            </div>
             <div>
-              <b>{config.local ? "Demo workspace" : "Your workspace"}</b>
+              <b>
+                {profile?.displayName ||
+                  (config.local ? "Demo workspace" : "Your workspace")}
+              </b>
               <small>
-                {config.local ? "Local development" : "Private account"}
+                {profile?.headline ||
+                  (config.local ? "Local development" : "Private account")}
               </small>
             </div>
-            {manager && (
-              <button
-                aria-label="Sign out"
-                onClick={() =>
-                  void perform(async () => {
-                    if (config.provider === "azure") {
-                      await manager.signoutRedirect();
-                      return;
-                    }
-                    await manager.removeUser();
-                    location.assign(
-                      `${config.logoutUrl}?client_id=${encodeURIComponent(config.clientId)}&logout_uri=${encodeURIComponent(location.origin + "/")}`,
-                    );
-                  })
-                }
-              >
-                <LogOut size={17} />
-              </button>
-            )}
           </div>
         </div>
       </aside>
@@ -496,10 +643,23 @@ function App() {
             Workspace <ChevronRight size={14} />
             <b>{tab}</b>
           </div>
-          <span className="private">
-            <span />
-            {getWorkspaceLabel(config.local, config.demo)}
-          </span>
+          <div className="account-actions">
+            <span className="private">
+              <span />
+              {getWorkspaceLabel(config.local, config.demo)}
+            </span>
+            {manager && (
+              <button
+                type="button"
+                className="secondary"
+                aria-label="Sign out"
+                disabled={busy}
+                onClick={() => void perform(signOut)}
+              >
+                <LogOut size={17} /> Sign out
+              </button>
+            )}
+          </div>
         </header>
         <main className="content">
           <div className="page-heading">
@@ -508,9 +668,11 @@ function App() {
               <h1>{getPageHeading(tab)}</h1>
               <p>{getPageDescription(tab)}</p>
             </div>
-            <button className="primary" onClick={() => setModal(true)}>
-              <Plus size={18} /> Add application
-            </button>
+            {tab !== "Profile" && (
+              <button className="primary" onClick={() => setModal(true)}>
+                <Plus size={18} /> Add application
+              </button>
+            )}
           </div>
           {error && (
             <div role="alert" className="error">
@@ -581,7 +743,95 @@ function App() {
               </section>
             </>
           )}
-          {tab === "Documents" ? (
+          {tab === "Profile" ? (
+            <section className="profile-settings" aria-label="Profile settings">
+              {profileForm && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void perform(async () => {
+                      const updated = await request("/api/profile", {
+                        method: "PATCH",
+                        body: JSON.stringify(profileForm),
+                      });
+                      setProfile(updated);
+                      setProfileForm(updated);
+                      notify("Profile saved");
+                    });
+                  }}
+                >
+                  <label>
+                    Display name
+                    <input
+                      value={profileForm.displayName}
+                      required
+                      maxLength={80}
+                      onChange={(event) =>
+                        setProfileForm({
+                          ...profileForm,
+                          displayName: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Career headline <small>Optional</small>
+                    <input
+                      value={profileForm.headline}
+                      maxLength={120}
+                      onChange={(event) =>
+                        setProfileForm({
+                          ...profileForm,
+                          headline: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <div className="account-actions">
+                    <button className="primary" disabled={busy}>
+                      Save profile
+                    </button>
+                    {profile && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void perform(async () => {
+                            await request("/api/profile", { method: "DELETE" });
+                            setProfile(null);
+                            setProfileForm(emptyProfile);
+                            notify("Profile details removed");
+                          })
+                        }
+                      >
+                        Remove profile details
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void perform(exportData)}
+              >
+                <Download size={16} /> Export my data
+              </button>
+              <PrivacyLink />
+              <AccountClosure
+                onClosed={async () => {
+                  setJobs([]);
+                  setProfile(null);
+                  setProfileForm(null);
+                  setSigned(false);
+                  setError("Account closure has been requested.");
+                  await signOut();
+                }}
+              />
+            </section>
+          ) : tab === "Documents" ? (
             <section className="documents">
               {jobs.flatMap((j) =>
                 j.versions.map((v, i) => (
@@ -1113,8 +1363,8 @@ function Detail({ job, onClose, onUpdate, onDelete }) {
               {confirm ? (
                 <>
                   <p>
-                    Delete this application and every saved document? This
-                    cannot be undone.
+                    Delete this application and its documents from your
+                    workspace? You cannot restore them in Folio.
                   </p>
                   <button
                     className="danger"
@@ -1128,7 +1378,7 @@ function Detail({ job, onClose, onUpdate, onDelete }) {
                       })
                     }
                   >
-                    Delete permanently
+                    Confirm deletion
                   </button>
                   <button
                     className="text-button"

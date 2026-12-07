@@ -76,3 +76,23 @@ variable "existing_oidc_provider_arn" {
   default     = ""
   description = "Reuse a tenant OIDC provider owned elsewhere; add this deployment's federation audience there first."
 }
+
+variable "privacy_url" {
+  type        = string
+  default     = ""
+  description = "Published HTTPS privacy notice for this operator and deployment."
+  validation {
+    condition     = var.privacy_url == "" || can(regex("^https://[^[:space:]]+$", var.privacy_url))
+    error_message = "Use an HTTPS privacy notice URL."
+  }
+}
+
+variable "account_ledger" {
+  type        = string
+  default     = ""
+  description = "Separate account closure ledger endpoint or table. Empty disables closure."
+  validation {
+    condition     = var.account_ledger == "" || can(regex("^https://[a-z0-9]{3,24}\\.blob\\.core\\.windows\\.net$", var.account_ledger))
+    error_message = "Use the appropriate account ledger destination for this deployment."
+  }
+}

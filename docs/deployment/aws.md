@@ -1,6 +1,6 @@
 # AWS deployment
 
-Use [shared deployment operations](../README.md) with [aws.dev.example.json](../environments/aws.dev.example.json). This is an alternative installation; the current live validation record is for combo, not AWS-only.
+Use [shared deployment operations](overview.md) with [aws.dev.example.json](../../infra/environments/aws.dev.example.json). This is an alternative installation; the current live validation record is for combo, not AWS-only.
 
 ## Resources and behavior
 
@@ -14,7 +14,7 @@ Use [shared deployment operations](../README.md) with [aws.dev.example.json](../
 | AI         | Bedrock Converse, one SDK attempt, 24-second request deadline                     |
 | Operations | Seven-day API/Lambda logs; gateway rate limit 5 requests/second with burst 10     |
 
-The role permits table operations, operational logging and invocation of configured Bedrock model resources. DynamoDB/Cognito have service deletion protection and Terraform `prevent_destroy`. See the [current design](../../docs/architecture.md) for shared validation, consent, ownership and data limits.
+The role permits table operations, operational logging and invocation of configured Bedrock model resources. DynamoDB/Cognito have service deletion protection and Terraform `prevent_destroy`. See the [current design](../architecture.md) for shared validation, consent, ownership and data limits.
 
 ## Configure
 

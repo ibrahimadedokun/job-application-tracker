@@ -10,6 +10,10 @@ const configurationSchema = z
     environment: slug,
     name: slug.default("folio"),
     region: z.string().regex(/^[a-z][a-z0-9-]+$/),
+    account_ledger: z.string().default(""),
+    privacy_url: z
+      .union([z.url({ protocol: /^https$/ }), z.literal("")])
+      .default(""),
     budget: z
       .object({
         amount: z.number().positive().default(10),
@@ -150,6 +154,8 @@ export function terraformVariables(config, artifacts) {
       name: config.name,
       environment: config.environment,
       region: config.region,
+      account_ledger: config.account_ledger,
+      privacy_url: config.privacy_url,
       budget_amount: config.budget.amount,
       budget_email: config.budget.email,
       subscription_id: config.azure.subscription_id,
@@ -175,6 +181,8 @@ export function terraformVariables(config, artifacts) {
     name: config.name,
     environment: config.environment,
     region: config.region,
+    account_ledger: config.account_ledger,
+    privacy_url: config.privacy_url,
     budget_amount: config.budget.amount,
     budget_email: config.budget.email,
     ...(config.cloud === "aws" ? aws : azure),

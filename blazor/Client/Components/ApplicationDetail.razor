@@ -1,0 +1,90 @@
+@inject Workspace State
+@implements IAsyncDisposable
+
+@if (Job is { } job)
+{
+    <div class="overlay drawer-overlay">
+        <dialog class="drawer" open aria-modal="true" aria-labelledby="detail-title">
+            <button class="close" aria-label="Close application" @onclick="CloseDialog"><Icon Name="close" /></button>
+            <div class="eyebrow">YOUR OPPORTUNITY</div><h2 id="detail-title">@job.Role</h2><p class="job-company">@job.Company <span>· @(job.Location.Length > 0 ? job.Location : "Location not specified")</span></p>
+            <div class="detail-tabs">@foreach (var name in Tabs) { <button class="@(tab == name ? "selected" : "")" @onclick="() => tab = name">@name@(name == "Versions" ? $" ({job.Versions.Count})" : "")</button> }</div>
+            @if (State.Error.Length > 0) { <div role="alert" class="error">@State.Error</div> }
+            @if (tab == "Details")
+            {
+                <label>Application stage <select aria-label="Application stage" disabled="@State.Busy" value="@job.Status" @onchange="ChangeStage">@foreach (var stage in Workspace.Stages) { <option>@stage</option> }</select></label>
+                <form @onsubmit="SaveDetails" @onsubmit:preventDefault>
+                    <fieldset disabled="@State.Busy"><label>Job description <textarea rows="9" maxlength="18000" @bind="description"></textarea></label><label>Private notes <textarea rows="4" maxlength="6000" @bind="notes"></textarea></label><button type="submit" class="secondary">Save details <Icon Name="check" Size="16" /></button></fieldset>
+                </form>
+                @if (SafeUrl(job.Url)) { <a class="external" href="@job.Url" target="_blank" rel="noopener noreferrer">View original job <Icon Name="external" Size="14" /></a> }
+                <h3 class="history-title">Application timeline</h3><ol class="timeline">@foreach (var history in job.History) { <li><b>@history.Status</b><span>@history.At.ToLocalTime().ToString("g")</span></li> }</ol>
+                <div class="danger-zone">
+                    @if (confirm) { <p>Delete this application and its documents from your workspace? You cannot restore them in Folio.</p><button class="danger" disabled="@State.Busy" @onclick="Delete">Confirm deletion</button><button class="text-button" disabled="@State.Busy" @onclick="() => confirm = false">Keep application</button> }
+                    else { <button class="text-button danger" @onclick="() => confirm = true"><Icon Name="trash" Size="15" /> Delete application &amp; documents</button> }
+                </div>
+            }
+            @if (tab == "Tailor documents")
+            {
+                <form @onsubmit="Tailor" @onsubmit:preventDefault>
+                    <div class="info"><Icon /><p>@ProcessingDescription Facts should stay yours. Review every detail before sending.</p></div>
+                    <fieldset disabled="@State.Busy">
+                        <label>Your CV <small>Paste text or upload .txt, .md, .pdf, or .docx</small><textarea required minlength="30" maxlength="24000" rows="10" placeholder="Your experience, skills, education and achievements…" @bind="cv"></textarea><input @ref="cvInput" aria-label="Upload CV" type="file" accept=".txt,.md,.pdf,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" @onchange="UploadCv" /></label>
+                        <label>Your cover letter <small>Optional · paste text or upload .txt, .md, .pdf, or .docx</small><textarea maxlength="12000" rows="6" placeholder="Add an existing letter to keep your voice…" @bind="cover"></textarea><input @ref="coverInput" aria-label="Upload cover letter" type="file" accept=".txt,.md,.pdf,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" @onchange="UploadCover" /></label>
+                        <label class="checkbox"><input type="checkbox" required @bind="consent" /><span>I agree to process these documents @(State.Config.Demo ? "locally for a demo preview" : ProviderLabel) and save the originals and tailored versions in my private workspace.</span></label>
+                        <button type="submit" disabled="@(State.Busy || !consent)" class="primary full"><Icon Name="@(State.Busy ? "loader" : "sparkles")" Class="@(State.Busy ? "spin" : "")" />@(State.Busy ? "Preparing your documents…" : State.Config.Demo ? "Create demo preview" : "Tailor to this role")</button>
+                    </fieldset>
+                    <p class="fineprint">Up to 8 versions per application, subject to storage limits. PDF and DOCX uploads are text-extracted; original formatting is not retained.</p>
+                </form>
+            }
+            @if (tab == "Versions")
+            {
+                @if (Version is not { } version)
+                {
+                    <div class="empty"><Icon Name="file" /><h3>A stronger introduction awaits.</h3><p>Tailor a CV and cover letter to save your first version.</p><button class="secondary" @onclick='() => tab = "Tailor documents"'>Prepare documents <Icon Name="arrow" Size="16" /></button></div>
+                }
+                else
+                {
+                    <label>Saved version <select value="@VersionIndex" @onchange="ChangeVersion">@for (var i = 0; i < job.Versions.Count; i++) { <option value="@i">Version @(i + 1) · @job.Versions[i].CreatedAt.ToLocalTime().ToString("g")</option> }</select></label>
+                    <div class="info"><Icon Name="shield" Size="20" /><p>@(State.Config.Demo ? "Demo output." : "AI-assisted draft.") Review accuracy, voice and formatting before applying. No document is sent to employers automatically.</p></div>
+                    <h3>What changed</h3><ul class="changes">@foreach (var change in version.Changes) { <li>@change</li> }</ul>
+                    @if (version.MissingKeywords.Count > 0) { <div class="gap"><b>Experience to check — not added as facts</b><p>@string.Join(", ", version.MissingKeywords)</p></div> }
+                    @foreach (var (title, body, suffix) in Documents(version))
+                    {
+                        <div class="document-preview"><div><h3>@title</h3><button class="text-button" disabled="@State.Busy" @onclick="() => State.Download(job.Company, title, body, suffix)"><Icon Name="download" Size="15" /> Download DOCX</button></div><pre>@body</pre></div>
+                    }
+                    <details><summary>Original documents</summary><h4>Original CV</h4><pre>@version.Source.Cv</pre><h4>Original cover letter</h4><pre>@(version.Source.CoverLetter.Length > 0 ? version.Source.CoverLetter : "No original cover letter provided.")</pre></details>
+                }
+            }
+        </dialog>
+    </div>
+}
+
+@code {
+    [Parameter] public string JobId { get; set; } = "";
+    [Parameter] public int InitialVersion { get; set; } = -1;
+    [Parameter] public EventCallback OnClose { get; set; }
+    private static readonly string[] Tabs = ["Details", "Tailor documents", "Versions"];
+    private Job? Job => State.Jobs.FirstOrDefault(job => job.Id == JobId);
+    private string tab = "Details", cv = "", cover = "", description = "", notes = "";
+    private bool consent, confirm;
+    private int selectedVersion = -1;
+    private int VersionIndex => selectedVersion < 0 ? (Job?.Versions.Count ?? 0) - 1 : selectedVersion;
+    private DocumentVersion? Version => Job?.Versions.ElementAtOrDefault(VersionIndex);
+    private ElementReference cvInput, coverInput;
+    private DotNetObjectReference<ApplicationDetail>? receiver;
+    private string ProviderLabel => State.Config.Local ? "with AWS Bedrock" : "with your workspace’s configured AI provider";
+    private string ProcessingDescription => State.Config.Demo ? "Demo preview uses a deterministic template, not an AI model." : $"Your documents are sent {ProviderLabel} to tailor them to this role.";
+    protected override void OnInitialized() { State.Changed += OnChanged; description = Job?.Description ?? ""; notes = Job?.Notes ?? ""; selectedVersion = InitialVersion; if (InitialVersion >= 0) tab = "Versions"; }
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { receiver = DotNetObjectReference.Create(this); await State.FocusDialog(receiver); } }
+    private static bool SafeUrl(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+    private async Task ChangeStage(ChangeEventArgs args) => await State.Run(() => State.Update(JobId, new { status = args.Value?.ToString() }));
+    private async Task SaveDetails() => await State.Run(() => State.Update(JobId, new { description, notes }));
+    private async Task Tailor() { if (await State.Run(() => State.Tailor(JobId, cv, cover, consent))) { selectedVersion = -1; tab = "Versions"; } }
+    private void ChangeVersion(ChangeEventArgs args) { if (int.TryParse(args.Value?.ToString(), out var index)) selectedVersion = index; }
+    private async Task UploadCv() => await State.Run(async () => { var text = await State.Extract(cvInput, 24000); if (text is not null) cv = text; });
+    private async Task UploadCover() => await State.Run(async () => { var text = await State.Extract(coverInput, 12000); if (text is not null) cover = text; });
+    private async Task Delete() { if (await State.Run(() => State.Delete(JobId))) await OnClose.InvokeAsync(); }
+    private static (string Title, string Body, string Suffix)[] Documents(DocumentVersion version) => [("Tailored CV", version.Cv, "cv"), ("Tailored cover letter", version.CoverLetter, "cover-letter")];
+    [JSInvokable] public async Task CloseDialog() { if (!State.Busy) await OnClose.InvokeAsync(); }
+    public async ValueTask DisposeAsync() { State.Changed -= OnChanged; await State.CloseDialog(); receiver?.Dispose(); }
+}

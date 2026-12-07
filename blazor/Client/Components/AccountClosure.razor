@@ -1,0 +1,43 @@
+@inject Workspace State
+
+@if (status?.Enabled == true)
+{
+    <section class="danger-zone" aria-label="Account closure">
+        <h2>Delete account</h2>
+        @if (status.Pending)
+        {
+            <p>Account closure has been requested.</p>
+        }
+        else
+        {
+            <p>This removes your profile, applications and documents. Export your data first. Recovery copies expire under the privacy notice.</p>
+            @if (status.RecentSignIn)
+            {
+                <label>Type DELETE to confirm <input @bind="confirmation" @bind:event="oninput" autocomplete="off" /></label>
+                <button class="danger" disabled="@(State.Busy || confirmation != "DELETE")" @onclick="Request">Request account deletion</button>
+            }
+            else
+            {
+                <button class="danger" disabled="@State.Busy" @onclick="State.SignInAgain">Sign in again to delete account</button>
+            }
+        }
+    </section>
+}
+
+@code {
+    private ClosureStatus? status;
+    private string confirmation = "";
+    protected override async Task OnInitializedAsync()
+    {
+        try { status = await State.Request<ClosureStatus>("/api/account/closure"); }
+        catch (JSException exception) { State.Error = exception.Message.Split('\n')[0]; }
+    }
+    private Task Request() => State.Run(() => State.RequestClosure(confirmation));
+
+    public sealed class ClosureStatus
+    {
+        public bool Enabled { get; set; }
+        public bool Pending { get; set; }
+        public bool RecentSignIn { get; set; }
+    }
+}

@@ -29,6 +29,12 @@ const applicationSchema = z
     status: z.enum(statuses).default("Saved"),
   })
   .strict();
+export const profileSchema = z
+  .object({
+    displayName: text.min(1).max(80),
+    headline: text.max(120).default(""),
+  })
+  .strict();
 export const sourceSchema = z
   .object({
     cv: text.min(30).max(24000),

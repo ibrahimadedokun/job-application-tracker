@@ -180,3 +180,54 @@ test("lambda rejects malformed JSON and requests without JWT subject", async () 
     401,
   );
 });
+
+test("private profiles are editable, exportable and separate from application records", async (t) => {
+  const { call } = await fixture(t);
+  assert.equal((await call("GET", "/api/profile", null, null)).status, 401);
+  assert.equal((await call("GET", "/api/profile")).body, null);
+  assert.equal(
+    (await call("PATCH", "/api/profile", { displayName: "Alice", user: "bob" }))
+      .status,
+    400,
+  );
+  const profile = { displayName: "Alice", headline: "Software engineer" };
+  assert.deepEqual(
+    (await call("PATCH", "/api/profile", profile)).body,
+    profile,
+  );
+  assert.deepEqual((await call("GET", "/api/profile")).body, profile);
+  assert.equal((await call("GET", "/api/profile", null, "bob")).body, null);
+  assert.deepEqual((await call("GET", "/api/jobs")).body, []);
+  assert.deepEqual((await call("GET", "/api/export")).body.profile, profile);
+  assert.equal((await call("DELETE", "/api/profile", null, "bob")).status, 204);
+  assert.deepEqual((await call("GET", "/api/profile")).body, profile);
+  assert.equal((await call("DELETE", "/api/profile")).status, 204);
+  assert.equal((await call("GET", "/api/export")).body.profile, null);
+});
+
+test("telemetry correlates request and dependency spans without recording content", async (t) => {
+  const { store } = await fixture(t);
+  const api = createApi({ store, generate: demoGenerate });
+  const events = [];
+  const request = {
+    method: "POST",
+    path: "/api/jobs",
+    body: input,
+    user: "alice",
+    requestId: "request-123",
+    log: (message) => events.push(JSON.parse(message)),
+  };
+  const { body: job } = await api(request);
+  const [, , model, write, end] = await (async () => {
+    await api({ ...request, path: `/api/jobs/${job.id}/tailor`, body: source });
+    return events.slice(1);
+  })();
+  assert.deepEqual(model.operation, "model.generate");
+  assert.equal(write.operation, "storage.write");
+  assert.equal(end.status, 201);
+  assert.equal(model.parentSpanId, end.spanId);
+  assert.equal(model.traceId, "request-123");
+  assert.ok(!JSON.stringify(events).includes(source.cv));
+  assert.ok(!JSON.stringify(events).includes(job.id));
+  assert.ok(!JSON.stringify(events).includes(request.user));
+});

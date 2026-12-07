@@ -1,0 +1,105 @@
+@inject Workspace State
+@implements IDisposable
+
+<PageTitle>Folio — job application tracker</PageTitle>
+@if (!State.Ready || !State.Signed)
+{
+    <main class="login">
+        <div class="brand"><span class="brandmark"><Icon Name="leaf" Size="24" /></span> folio<span class="brand-dot">.</span></div>
+        <p class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
+        <h1>A little clarity.<br />A lot of possibility.</h1>
+        <p>One private place for your applications, your story,<br />and the opportunities ahead.</p>
+        @if (State.Error.Length > 0) { <div role="alert" class="error">@State.Error</div> }
+        @if (!State.Ready) { <Icon Name="loader" Class="spin" /> }
+        else { <button class="primary" disabled="@(State.Config.Local || State.Busy || string.IsNullOrEmpty(State.Config.Authority))" @onclick="State.SignIn">@(State.Config.LogoutUrl.Length > 0 ? "Sign in or create an account" : "Sign in securely") <Icon Name="arrow" /></button> }
+        @if (State.Config.PrivacyUrl.Length > 0) { <a href="@State.Config.PrivacyUrl" target="_blank" rel="noreferrer">Privacy notice</a> }
+        <span class="secure"><Icon Name="shield" /> Private by design. Yours to control.</span>
+    </main>
+}
+else
+{
+    <div class="shell">
+        <aside class="sidebar">
+            <a class="brand" href="/"><span class="brandmark"><Icon Name="leaf" Size="24" /></span> folio<span class="brand-dot">.</span></a>
+            <div class="workspace-label">YOUR WORKSPACE</div>
+            <nav aria-label="Workspace">
+                @foreach (var (name, icon) in Navigation)
+                {
+                    <button class="@(State.Tab == name ? "nav active" : "nav")" aria-label="@name" aria-current="@(State.Tab == name ? "page" : null)" @onclick="() => Navigate(name)"><Icon Name="@icon" Size="19" /> @name @if (name == "Applications") { <span class="nav-count">@State.Jobs.Count</span> }</button>
+                }
+            </nav>
+            <div class="sidebar-note"><span class="note-icon">✧</span><h3>A thoughtful next step.</h3><p>You bring the experience.<br />We help you tell the story.</p><button @onclick="OpenAdd">Find your next chapter <Icon Name="external" Size="15" /></button></div>
+            <div class="sidebar-bottom">
+                <span><Icon Name="shield" /> Your data, your control</span>
+                <button disabled="@State.Busy" @onclick="State.Export"><Icon Name="download" Size="16" /> Export my data</button>
+                <div class="profile">
+                    <div class="avatar">@(State.Profile?.DisplayName[..1].ToUpperInvariant() ?? (State.Config.Local ? "D" : "Y"))</div>
+                    <div><b>@(State.Profile?.DisplayName ?? (State.Config.Local ? "Demo workspace" : "Your workspace"))</b><small>@(string.IsNullOrEmpty(State.Profile?.Headline) ? "Private account" : State.Profile.Headline)</small></div>
+                </div>
+            </div>
+        </aside>
+        <div class="main">
+            <header class="topbar"><div>Workspace <Icon Name="chevron" Size="14" /><b>@State.Tab</b></div><div class="account-actions"><span class="private"><span></span>@WorkspaceLabel</span>@if (!State.Config.Local) { <button class="secondary" aria-label="Sign out" disabled="@State.Busy" @onclick="State.SignOut"><Icon Name="signout" /> Sign out</button> }</div></header>
+            <main class="content">
+                <div class="page-heading"><div><div class="eyebrow">MAKE YOUR NEXT MOVE</div><h1>@Heading</h1><p>@Description</p></div>@if (State.Tab != "Profile") { <button class="primary" @onclick="OpenAdd"><Icon Name="plus" /> Add application</button> }</div>
+                @if (State.Error.Length > 0 && !adding && selectedId is null) { <div role="alert" class="error">@State.Error<button aria-label="Dismiss error" @onclick="() => State.Error = string.Empty"><Icon Name="close" Size="15" /></button></div> }
+                @if (State.Tab == "Overview")
+                {
+                    <div class="stats">@foreach (var (label, count, detail, icon) in Stats) { <section class="stat"><div class="stat-title">@label<Icon Name="@icon" /></div><strong>@count.ToString("D2")</strong><small>@detail</small></section> }</div>
+                    <section class="feature">
+                        <div class="feature-copy"><span class="pill"><Icon Size="13" /> A LITTLE HELP, A STRONGER STORY</span><h2>Same you. A more compelling introduction.</h2><p>Turn your experience into a CV and cover letter that speak<br class="desktop" /> to the role. Thoughtfully tailored. Still entirely you.</p><button @onclick="PrepareDocuments">Tailor your documents <Icon Name="arrow" Size="16" /></button></div>
+                        <div class="feature-art" aria-hidden="true"><div class="orbit"></div><div class="paper back"><span></span><i></i><i></i><i></i></div><div class="paper front"><div class="paper-person"></div><b>YOUR NEXT CHAPTER</b><i></i><i></i><i class="short"></i><hr /><i></i><i></i><span class="paper-spark">✧</span></div><div class="art-label"><Icon Name="check" Size="14" /> A story only you can tell</div></div>
+                    </section>
+                }
+                @if (State.Tab == "Profile")
+                {
+                    <ProfileSettings />
+                }
+                else if (State.Tab == "Documents")
+                {
+                    <section class="documents">
+                        @foreach (var job in State.Jobs)
+                        {
+                            @for (var i = 0; i < job.Versions.Count; i++)
+                            {
+                                var version = job.Versions[i]; var versionIndex = i;
+                                <button class="document-card" @onclick="() => OpenJob(job.Id, versionIndex)"><Icon Name="file" /><div><h3>@job.Company · @job.Role</h3><p>Version @(i + 1) · @version.CreatedAt.ToLocalTime().ToString("d MMM yyyy") · CV &amp; cover letter</p></div><Icon Name="chevron" /></button>
+                            }
+                        }
+                        @if (!State.Jobs.Any(job => job.Versions.Count > 0)) { <div class="empty"><Icon Name="file" Size="30" /><h3>Your story starts here</h3><p>Open an application and tailor your documents.<br />Each version will be saved here for you.</p><button class="secondary" @onclick='() => State.Tab = "Applications"'>View applications <Icon Name="arrow" Size="16" /></button></div> }
+                    </section>
+                }
+                else { <ApplicationList OnOpen="id => OpenJob(id)" OnAdd="OpenAdd" /> }
+                <footer class="page-footer"><Icon Name="shield" Size="14" />@(State.Config.Local ? "Local demo data stays on this machine. Use fictional information." : "Encrypted storage. Private records. You’re in control.")<span>Built for what’s next.</span></footer>
+            </main>
+        </div>
+    </div>
+    @if (adding) { <AddApplication OnClose="CloseAdd" /> }
+    @if (selectedId is not null) { <ApplicationDetail @key="selectedId" JobId="@selectedId" InitialVersion="selectedVersion" OnClose="CloseJob" /> }
+    @if (State.Toast.Length > 0) { <output class="toast"><Icon Name="check" />@State.Toast</output> }
+}
+
+@code {
+    private bool adding;
+    private string? selectedId;
+    private int selectedVersion = -1;
+    private static readonly (string Name, string Icon)[] Navigation = [("Overview", "overview"), ("Applications", "briefcase"), ("Documents", "file"), ("Profile", "profile")];
+    private string Heading => State.Tab switch { "Overview" => "Your next chapter, organised.", "Documents" => "Your story, thoughtfully told.", "Profile" => "Your profile", _ => "Good things are in progress." };
+    private string Description => State.Tab == "Profile" ? "Personalise your private workspace." : State.Tab == "Documents" ? "Every tailored CV and cover letter, saved with its opportunity." : "A little structure for the big things ahead. You’ve got this.";
+    private string WorkspaceLabel => !State.Config.Local ? "Private workspace" : State.Config.Demo ? "Local demo · template preview" : "Local workspace · Bedrock";
+    private (string Label, int Count, string Detail, string Icon)[] Stats => [
+        ("Total applications", State.Jobs.Count, "Every opportunity, organised", "briefcase"),
+        ("In progress", State.Jobs.Count(job => job.Status is "Applied" or "Interview"), "Your next chapter is taking shape", "clock"),
+        ("Interviews", State.Jobs.Count(job => job.Status == "Interview"), "A chance to tell your story", "building"),
+        ("Offers received", State.Jobs.Count(job => job.Status == "Offer"), "Something worth celebrating", "sparkles")
+    ];
+    protected override async Task OnInitializedAsync() { State.Changed += OnChanged; await State.Initialize(); }
+    private void OnChanged() => _ = InvokeAsync(() => { if (!State.Signed) { adding = false; selectedId = null; } StateHasChanged(); });
+    private void Navigate(string name) { State.Error = ""; State.Tab = name; }
+    private void OpenAdd() { State.Error = ""; adding = true; }
+    private void OpenJob(string id, int version = -1) { State.Error = ""; selectedVersion = version; selectedId = id; }
+    private void CloseAdd() { adding = false; State.Error = ""; }
+    private void CloseJob() { selectedId = null; State.Error = ""; }
+    private void PrepareDocuments() { State.Tab = "Applications"; if (State.Jobs.Count > 0) OpenJob(State.Jobs[0].Id); else OpenAdd(); }
+    public void Dispose() => State.Changed -= OnChanged;
+}

@@ -1330,3 +1330,23 @@ details h4 {
     font-size: 0.875rem;
   }
 }
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.profile-settings {
+  max-width: 38rem;
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+.profile-settings form {
+  width: 100%;
+}
+.profile b,
+.profile small {
+  overflow-wrap: anywhere;
+}

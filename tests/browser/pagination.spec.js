@@ -76,7 +76,7 @@ test("applications paginate, filter, search and recover after deletion", async (
   await page
     .getByRole("button", { name: "Delete application & documents" })
     .click();
-  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(rows).toHaveCount(10);
   await expect(pagination).toContainText("Page 2 of 2");

@@ -1,11 +1,12 @@
 # Folio — job application tracker
 
-A private workspace for tracking job applications, tailoring CVs and cover letters, and reviewing document versions. React provides the browser UI; Node.js provides the API and cloud adapters.
+A private workspace for tracking job applications, tailoring CVs and cover letters, and reviewing document versions. React and Blazor WebAssembly provide the browser UIs. A shared Node.js API provides the application rules and cloud adapters.
 
 ![Folio dashboard](docs/dashboard.png)
 
 ## Features
 
+- Personalise your private profile and export or remove its details.
 - Track applications through Saved, Applied, Interview, Offer, Rejected and Withdrawn, with a status history.
 - Search applications and keep job descriptions, links and private notes.
 - Paste documents or extract text from TXT, Markdown, PDF and DOCX files in the browser.
@@ -35,24 +36,21 @@ For live local Bedrock generation, set `DEMO_AI=false`, `AWS_REGION` and `BEDROC
 
 All targets use Terraform and the same deployment runner. Each target has separate state, identities and records; selecting another target does not migrate data.
 
-| Target  | Hosting and records                                              | Identity | AI                   | Guide                                |
-| ------- | ---------------------------------------------------------------- | -------- | -------------------- | ------------------------------------ |
-| `combo` | Azure Free Static Web Apps, Flex Functions, private Blob Storage | Entra    | AWS Bedrock          | [Azure + AWS](infra/combo/README.md) |
-| `aws`   | CloudFront/S3, Lambda, DynamoDB                                  | Cognito  | AWS Bedrock          | [AWS](infra/aws/README.md)           |
-| `azure` | Azure Free Static Web Apps, Flex Functions, private Blob Storage | Entra    | Foundry prompt agent | [Azure](infra/azure/README.md)       |
+| Target  | Hosting and records                                              | Identity | AI                   | Guide                                   |
+| ------- | ---------------------------------------------------------------- | -------- | -------------------- | --------------------------------------- |
+| `combo` | Azure Free Static Web Apps, Flex Functions, private Blob Storage | Entra    | AWS Bedrock          | [Azure + AWS](docs/deployment/combo.md) |
+| `aws`   | CloudFront/S3, Lambda, DynamoDB                                  | Cognito  | AWS Bedrock          | [AWS](docs/deployment/aws.md)           |
+| `azure` | Azure Free Static Web Apps, Flex Functions, private Blob Storage | Entra    | Foundry prompt agent | [Azure](docs/deployment/azure.md)       |
 
 The default combo configuration uses Azure **East US 2** and **Claude Haiku 4.5** through Bedrock's EU inference profile from **eu-west-2**. See [validation status](docs/validation.md) for completed checks and outstanding live acceptance tests.
 
-Start with the [deployment guide](infra/README.md). Do not overwrite an existing `deployment.json` or apply a new installation over existing resources.
+Start with the [deployment guide](docs/deployment/overview.md). Do not overwrite an existing `deployment.json` or apply a new installation over existing resources.
 
-The combo example is [infra/environments/combo.dev.example.json](infra/environments/combo.dev.example.json). If your existing combo installation's local configuration or state is missing, use the [code publication recovery procedure](infra/README.md#missing-configuration-on-an-existing-combo-installation) to deploy updates to its current Azure resources.
+The combo example is [infra/environments/combo.dev.example.json](infra/environments/combo.dev.example.json). If your existing combo installation's local configuration or state is missing, use the [code publication recovery procedure](docs/deployment/overview.md#missing-configuration-on-an-existing-combo-installation) to deploy updates to its current Azure resources.
 
 ## Documentation
 
-- [Current system design](docs/architecture.md): components, trust boundaries, data lifecycle, decisions, trade-offs and limitations.
-- [Future improvements](docs/future-system-design.md): prioritized reliability, security and storage work, with migration considerations.
-- [Deployment and state management](infra/README.md): prerequisites, commands, configuration, recovery and teardown.
-- [Validation and operational readiness](docs/validation.md): observed results and outstanding checks.
+Start with the [documentation index](docs/README.md) for the [user guide](docs/user-guide.md), [C4 architecture](docs/architecture.md), [Blazor setup](docs/deployment/blazor.md), [operations](docs/operations/observability.md) and [privacy guidance](docs/privacy/README.md).
 
 ## Development checks
 
@@ -76,4 +74,5 @@ Browser tests use fictional data and demo AI. Stop development servers on ports 
 | `server/` | Shared validation, application routes, Bedrock generator and AWS/local adapters |
 | `infra/`  | Deployment runner, configuration, three Terraform targets and publishing        |
 | `tests/`  | Application, security, document and browser tests                               |
-| `docs/`   | Architecture, future improvements and validation status                         |
+| `blazor/` | Blazor WebAssembly client, local host and Azure deployment                      |
+| `docs/`   | Architecture, user guides, operations, privacy and deployment                   |

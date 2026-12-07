@@ -46,6 +46,26 @@ test("Azure verifies token signatures, tenant, audience, client, expiry and dele
     await authenticate(`Bearer ${await token()}`),
     `${tenantId}:alice`,
   );
+  const authTime = Math.floor(Date.now() / 1000);
+  const bearer = `Bearer ${await token()}`;
+  assert.equal(
+    (
+      await authenticate(bearer, {
+        details: true,
+        proof: await token({ auth_time: authTime }),
+      })
+    ).authTime,
+    authTime,
+  );
+  assert.equal(
+    (
+      await authenticate(bearer, {
+        details: true,
+        proof: await token({ oid: "bob", auth_time: authTime }),
+      })
+    ).authTime,
+    undefined,
+  );
   for (const overrides of [
     { tid: "other" },
     { azp: "other" },

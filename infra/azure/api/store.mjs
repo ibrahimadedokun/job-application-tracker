@@ -12,6 +12,7 @@ const conflict = () =>
 
 export function createAzureStore({
   container,
+  containerName = process.env.AZURE_STORAGE_CONTAINER || "applications",
   accountUrl = process.env.AZURE_STORAGE_ACCOUNT_URL,
 } = {}) {
   if (!container) {
@@ -19,13 +20,19 @@ export function createAzureStore({
     container = new BlobServiceClient(
       accountUrl,
       new DefaultAzureCredential(),
-    ).getContainerClient(process.env.AZURE_STORAGE_CONTAINER || "applications");
+    ).getContainerClient(containerName);
   }
   // Hash the verified tenant/object identity to avoid putting personal data in paths.
   const prefix = (user) =>
     `${createHash("sha256").update(user).digest("hex")}/`;
   const blob = (user, id) =>
-    container.getBlockBlobClient(`${prefix(user)}${id}.json`);
+    container.getBlockBlobClient(
+      id === "account"
+        ? `accounts/${user}.json`
+        : id === "profile"
+          ? `profiles/${prefix(user)}profile.json`
+          : `${prefix(user)}${id}.json`,
+    );
   const read = async (client) => {
     try {
       const response = await client.download();
@@ -42,6 +49,30 @@ export function createAzureStore({
     }
   };
   return {
+    async *accounts() {
+      for await (const item of container.listBlobsFlat({
+        prefix: "accounts/",
+      })) {
+        const current = await read(container.getBlockBlobClient(item.name));
+        if (current) yield current.job;
+      }
+    },
+    async purge(user) {
+      for await (const item of container.listBlobsFlat({
+        prefix: prefix(user),
+      }))
+        await container.getBlockBlobClient(item.name).deleteIfExists();
+      await this.remove(user, "profile");
+      if ((await this.list(user)).length || (await this.get(user, "profile")))
+        throw new Error("Workspace erasure verification found active data.");
+    },
+    async reconcile(isClosed) {
+      for await (const item of container.listBlobsFlat()) {
+        const hash = /^(?:profiles\/)?([0-9a-f]{64})\//.exec(item.name)?.[1];
+        if (hash && (await isClosed(hash)))
+          await container.getBlockBlobClient(item.name).deleteIfExists();
+      }
+    },
     async list(user) {
       const jobs = [];
       // The SDK iterator follows continuation tokens across every page.

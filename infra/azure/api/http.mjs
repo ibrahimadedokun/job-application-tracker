@@ -3,7 +3,8 @@ export function createAzureHttpHandler({
   authenticate = createAuthenticate(),
   api,
 }) {
-  return async (request) => {
+  return async (request, context) => {
+    const path = new URL(request.url).pathname;
     const headers = {
       "content-type": "application/json",
       "cache-control": "no-store",
@@ -15,7 +16,14 @@ export function createAzureHttpHandler({
       body: status === 204 ? "" : JSON.stringify(body),
     });
     // Never trust x-ms-client-principal: this Function App is directly reachable.
-    const user = await authenticate(request.headers.get("authorization"));
+    const identity = await authenticate(request.headers.get("authorization"), {
+      details: true,
+      proof:
+        path === "/api/account/closure"
+          ? request.headers.get("x-folio-sign-in-proof")
+          : undefined,
+    });
+    const user = typeof identity === "string" ? identity : identity?.user;
     if (!user)
       return respond(401, {
         error: "Sign in to access your private workspace.",
@@ -39,9 +47,12 @@ export function createAzureHttpHandler({
     }
     const result = await api({
       method: request.method,
-      path: new URL(request.url).pathname,
+      path,
       body,
+      requestId: context?.invocationId,
+      log: context ? (message) => context.info(message) : undefined,
       user,
+      authTime: identity?.authTime,
     });
     return respond(result.status, result.body);
   };
