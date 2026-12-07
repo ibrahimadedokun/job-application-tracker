@@ -31,9 +31,15 @@ import "@fontsource/dm-sans/latin-700.css";
 import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
 import "@fontsource/manrope/latin-800.css";
+import {
+  createBrowserSession,
+  sessionExpiredMessage,
+  signInScope,
+} from "./browser-session.js";
 import "./styles.css";
 let config = {},
-  manager;
+  manager,
+  session;
 const stages = [
   "Saved",
   "Applied",
@@ -53,9 +59,7 @@ const initial = {
 };
 const applicationsPerPage = 10;
 async function request(path, options = {}) {
-  const user = manager ? await manager.getUser() : null;
-  if (manager && (!user || user.expired))
-    throw new Error("Your session has expired. Sign in again to continue.");
+  const user = await session?.getUser();
   const res = await fetch((config.apiUrl || "") + path, {
     ...options,
     headers: {
@@ -70,9 +74,12 @@ async function request(path, options = {}) {
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({ error: "Request failed." }));
+    session?.requireActive();
     throw new Error(e.error || "Request failed.");
   }
-  return res.status === 204 ? null : res.json();
+  const data = res.status === 204 ? null : await res.json();
+  session?.requireActive();
+  return data;
 }
 function download(name, text, type = "text/plain") {
   downloadBlob(name, new Blob([text], { type }));
@@ -340,13 +347,13 @@ function App() {
             redirect_uri: location.origin + "/",
             post_logout_redirect_uri: location.origin + "/",
             response_type: "code",
-            scope: config.scope || "openid email profile",
+            scope: signInScope(config),
             userStore: new WebStorageStateStore({
               store: window.sessionStorage,
             }),
             automaticSilentRenew: false,
           });
-          manager.events.addAccessTokenExpired(() => {
+          session = createBrowserSession(manager, () => {
             setSigned(false);
             setJobs([]);
             setProfile(null);
@@ -354,19 +361,20 @@ function App() {
             setTab("Overview");
             setSelected(null);
             setModal(false);
-            setError("Your session has expired. Sign in again to continue.");
+            setError(sessionExpiredMessage);
           });
           const params = new URLSearchParams(location.search);
-          if (params.has("code") || params.has("error")) {
+          const freshSignIn = params.has("code") || params.has("error");
+          if (freshSignIn) {
             try {
               await manager.signinRedirectCallback();
             } finally {
               history.replaceState({}, "", location.pathname);
             }
           }
-          const user = await manager.getUser();
-          setSigned(!!user && !user.expired);
-          if (user && !user.expired) await refresh();
+          const signedIn = await session.restore(freshSignIn);
+          setSigned(signedIn);
+          if (signedIn) await refresh();
         } else {
           setSigned(true);
           await refresh();
@@ -378,6 +386,7 @@ function App() {
         setLoading(false);
       }
     })();
+    return () => session?.dispose();
   }, []);
   useEffect(() => {
     if (!signed) return;
@@ -420,6 +429,7 @@ function App() {
     });
   };
   const signOut = async () => {
+    session.end();
     if (config.provider === "azure") {
       await manager.signoutRedirect();
       return;

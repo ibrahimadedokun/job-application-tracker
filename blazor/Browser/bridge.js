@@ -6,10 +6,14 @@ import "@fontsource/dm-sans/latin-700.css";
 import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
 import "@fontsource/manrope/latin-800.css";
+import {
+  createBrowserSession,
+  signInScope,
+} from "../../src/browser-session.js";
 
 let config = {},
   manager,
-  expired,
+  session,
   dialogCleanup;
 export async function initialize(receiver) {
   const response = await fetch("/config.json", { cache: "no-store" });
@@ -22,29 +26,26 @@ export async function initialize(receiver) {
     redirect_uri: location.origin + "/",
     post_logout_redirect_uri: location.origin + "/",
     response_type: "code",
-    scope: config.scope || "openid email profile",
+    scope: signInScope(config),
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
     automaticSilentRenew: false,
   });
-  expired = () => receiver.invokeMethodAsync("SessionExpired");
-  manager.events.addAccessTokenExpired(expired);
+  session = createBrowserSession(manager, () =>
+    receiver.invokeMethodAsync("SessionExpired"),
+  );
   const parameters = new URLSearchParams(location.search);
-  if (parameters.has("code") || parameters.has("error")) {
+  const freshSignIn = parameters.has("code") || parameters.has("error");
+  if (freshSignIn) {
     try {
       await manager.signinRedirectCallback();
     } finally {
       history.replaceState({}, "", location.pathname);
     }
   }
-  const user = await manager.getUser();
-  return { config, signed: Boolean(user && !user.expired) };
+  return { config, signed: await session.restore(freshSignIn) };
 }
 export async function request(path, method = "GET", body = null) {
-  const user = manager ? await manager.getUser() : null;
-  if (manager && (!user || user.expired)) {
-    expired?.();
-    throw new Error("Your session has expired. Sign in again to continue.");
-  }
+  const user = await session?.getUser();
   const response = await fetch((config.apiUrl || "") + path, {
     method,
     headers: {
@@ -60,10 +61,13 @@ export async function request(path, method = "GET", body = null) {
   });
   if (!response.ok) {
     const failure = await response.json().catch(() => ({}));
-    if (response.status === 401) expired?.();
+    session?.requireActive();
+    if (response.status === 401) await session?.expire();
     throw new Error(failure.error || "Request failed.");
   }
-  return response.status === 204 ? null : response.json();
+  const data = response.status === 204 ? null : await response.json();
+  session?.requireActive();
+  return data;
 }
 export function signIn(fresh = false) {
   return manager.signinRedirect(
@@ -84,6 +88,7 @@ export function signIn(fresh = false) {
   );
 }
 export async function signOut() {
+  session.end();
   if (config.provider === "azure") return manager.signoutRedirect();
   await manager.removeUser();
   location.assign(
@@ -192,5 +197,5 @@ export function closeDialog() {
 }
 export function dispose() {
   closeDialog();
-  if (manager && expired) manager.events.removeAccessTokenExpired(expired);
+  session?.dispose();
 }

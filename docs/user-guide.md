@@ -9,7 +9,7 @@ Folio gives you a private workspace for job applications. You can track progress
 3. If you received a Microsoft invitation, accept it first. Open Folio, select **Sign in securely**, and sign in with the address that was invited. Ask the operator to check your invitation if you see an access error.
 4. Your **Overview** opens. A new account has no applications. In **Profile**, enter a **Display name** and an optional **Career headline**, then select **Save profile**. These details belong to your workspace and are separate from the email address and password managed by your sign-in provider.
 
-Keep the sign-in page and verification code private. On shared devices, select **Sign out** when you finish. If Folio reports that your session expired, sign in again. Check saved changes before continuing.
+Folio signs you out after 20 minutes without interaction in your workspace tab. Keep the sign-in page and verification code private. On shared devices, select **Sign out** when you finish. If Folio reports that your session expired, sign in again. Check saved changes before continuing.
 
 ## 2. Track an application
 

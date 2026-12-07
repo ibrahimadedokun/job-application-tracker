@@ -90,7 +90,7 @@ Combo defaults to Azure East US 2 and Bedrock source region eu-west-2. Inference
 
 ## Identity and ownership
 
-Browser sign-in uses OIDC authorization code with PKCE. Tokens are held in session storage; expiry clears the displayed workspace. Session storage remains accessible to browser JavaScript, so CSP, dependency maintenance and output escaping remain necessary.
+Browser sign-in uses OIDC authorization code with PKCE. Both React and Blazor keep tokens and the last interaction time in session storage. After 20 minutes of inactivity, the client clears the tokens and displayed workspace. Active sessions use refresh tokens to renew expired access tokens when an API request needs one. Session storage remains accessible to browser JavaScript, so CSP, dependency maintenance and output escaping remain necessary.
 
 The Azure HTTP adapter verifies JWT signature, RS256 algorithm, issuer, audience, expiry, tenant, calling client and delegated `access_as_user` scope. It rejects spoofed client-principal headers. CORS restricts browser origins and does not replace authentication.
 

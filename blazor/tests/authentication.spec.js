@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { checkSessionRenewal } from "../../tests/session-renewal.js";
 
 const tenant = "11111111-1111-4111-8111-111111111111";
 const clientId = "22222222-2222-4222-8222-222222222222";
 const authority = `https://login.microsoftonline.com/${tenant}/v2.0`;
 const scope = `openid profile email api://${clientId}/access_as_user`;
+const tokenEndpoint = `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`;
 
 async function identityRoutes(page) {
   await page.route("**/config.json", (route) =>
@@ -25,7 +27,7 @@ async function identityRoutes(page) {
         json: {
           issuer: authority,
           authorization_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/authorize`,
-          token_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`,
+          token_endpoint: tokenEndpoint,
           end_session_endpoint: `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/logout`,
           jwks_uri: `https://login.microsoftonline.com/${tenant}/discovery/v2.0/keys`,
         },
@@ -46,10 +48,22 @@ test("Entra sign-in requests the delegated API scope and PKCE", async ({
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page).toHaveURL(/login\.microsoftonline\.com\/.*\/authorize\?/);
   const parameters = new URL(page.url()).searchParams;
-  expect(parameters.get("scope")).toBe(scope);
+  expect(parameters.get("scope")).toBe(`${scope} offline_access`);
   expect(parameters.get("code_challenge_method")).toBe("S256");
   expect(parameters.get("code_challenge")).toBeTruthy();
   expect(parameters.get("redirect_uri")).toBe("http://127.0.0.1:5080/");
+});
+
+test("Entra sessions renew while active and expire 20 minutes after the last interaction", async ({
+  page,
+}) => {
+  await identityRoutes(page);
+  await checkSessionRenewal(page, expect, {
+    authority,
+    clientId,
+    scope,
+    tokenEndpoint,
+  });
 });
 
 test("signed-in sessions send bearer tokens and use Entra sign-out", async ({
