@@ -557,6 +557,7 @@ function App() {
             <ArrowRight size={17} />
           </button>
         )}
+        <a href="/pricing/index.html">Plans and pricing</a>
         <PrivacyLink />
         <span className="secure">
           <ShieldCheck size={16} /> Private by design. Yours to control.
@@ -1046,6 +1047,7 @@ function App() {
             </section>
           )}
           <footer className="page-footer">
+            <a href="/pricing/index.html">Plans and pricing</a>
             <ShieldCheck size={14} />
             {config.local
               ? "Local demo data stays on this machine. Use fictional information."

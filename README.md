@@ -15,6 +15,23 @@ A private workspace for tracking job applications, tailoring CVs and cover lette
 
 AI drafts require human review. Uploaded formatting is not retained; scanned PDFs need OCR, which is not implemented. Deletion from active storage does not immediately erase retained recovery copies.
 
+## Plans and pricing
+
+Open `/pricing/index.html` from either client to preview Free, Plus, Weekly, the
+7-day and 90-day passes, and Partner access. The catalog is shared by both builds.
+
+Edit [plans.json](public/pricing/plans.json) and republish to change prices,
+tailoring allowances, or pass durations. Set `priceMinor` in the currency’s
+smallest unit (1500 means £15.00), `tailoringRuns` as a count, and
+`durationDays` for passes. Update the pass name alongside its duration.
+Partner access uses custom pricing and allowances when those fields are
+`null`. Set `partnerContactUrl` to an HTTPS enquiry page or a `mailto:` address
+to show the enquiry link.
+
+The preview does not take payments, change account access, or enforce the listed
+allowances. Checkout, partner access codes and server-side usage limits are
+separate launch work.
+
 ## Run locally
 
 Install Node.js 22+ and npm. Run these in separate terminals:

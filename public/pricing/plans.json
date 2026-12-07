@@ -1,0 +1,40 @@
+{
+  "locale": "en-GB",
+  "currency": "GBP",
+  "partnerContactUrl": null,
+  "plans": [
+    { "name": "Free", "billing": "free", "priceMinor": 0, "tailoringRuns": 2 },
+    {
+      "name": "7-day pass",
+      "billing": "pass",
+      "priceMinor": 600,
+      "durationDays": 7,
+      "tailoringRuns": 8
+    },
+    {
+      "name": "Weekly",
+      "billing": "week",
+      "priceMinor": 500,
+      "tailoringRuns": 8
+    },
+    {
+      "name": "Plus",
+      "billing": "month",
+      "priceMinor": 1500,
+      "tailoringRuns": 30
+    },
+    {
+      "name": "90-day pass",
+      "billing": "pass",
+      "priceMinor": 2900,
+      "durationDays": 90,
+      "tailoringRuns": 60
+    },
+    {
+      "name": "Partner access",
+      "billing": "partner",
+      "priceMinor": null,
+      "tailoringRuns": null
+    }
+  ]
+}

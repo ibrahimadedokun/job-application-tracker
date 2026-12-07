@@ -12,6 +12,7 @@
         @if (State.Error.Length > 0) { <div role="alert" class="error">@State.Error</div> }
         @if (!State.Ready) { <Icon Name="loader" Class="spin" /> }
         else { <button class="primary" disabled="@(State.Config.Local || State.Busy || string.IsNullOrEmpty(State.Config.Authority))" @onclick="State.SignIn">@(State.Config.LogoutUrl.Length > 0 ? "Sign in or create an account" : "Sign in securely") <Icon Name="arrow" /></button> }
+        <a href="pricing/index.html">Plans and pricing</a>
         @if (State.Config.PrivacyUrl.Length > 0) { <a href="@State.Config.PrivacyUrl" target="_blank" rel="noreferrer">Privacy notice</a> }
         <span class="secure"><Icon Name="shield" /> Private by design. Yours to control.</span>
     </main>
@@ -70,7 +71,7 @@ else
                     </section>
                 }
                 else { <ApplicationList OnOpen="id => OpenJob(id)" OnAdd="OpenAdd" /> }
-                <footer class="page-footer"><Icon Name="shield" Size="14" />@(State.Config.Local ? "Local demo data stays on this machine. Use fictional information." : "Encrypted storage. Private records. You’re in control.")<span>Built for what’s next.</span></footer>
+                <footer class="page-footer"><a href="pricing/index.html">Plans and pricing</a><Icon Name="shield" Size="14" />@(State.Config.Local ? "Local demo data stays on this machine. Use fictional information." : "Encrypted storage. Private records. You’re in control.")<span>Built for what’s next.</span></footer>
             </main>
         </div>
     </div>
