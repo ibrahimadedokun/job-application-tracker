@@ -66,6 +66,9 @@ test("applications paginate, filter, search and recover after deletion", async (
   await expect(
     page.getByRole("dialog").getByLabel("Application stage"),
   ).toHaveValue("Saved");
+  await expect(
+    page.getByText("Application saved", { exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.locator(".table-footer").getByRole("status")).toHaveText(
