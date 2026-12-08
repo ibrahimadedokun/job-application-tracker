@@ -81,6 +81,7 @@ p {
   width: 236px;
   position: fixed;
   inset: 0 auto 0 0;
+  overflow-y: auto;
   background: #fcfcf9;
   border-right: 1px solid #e5e9e1;
   padding: 33px 22px 0;
