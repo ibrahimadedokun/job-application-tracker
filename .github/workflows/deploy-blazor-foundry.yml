@@ -56,6 +56,8 @@ jobs:
       - name: Configure the Function for public sign-up
         working-directory: blazor
         shell: pwsh
+        env:
+          ENTRA_BILLING_EXEMPT_OBJECT_ID: ${{ vars.FOLIO_BILLING_EXEMPT_OBJECT_ID }}
         run: |
           $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
           $external = $deployment.runtime_config.externalIdentity
@@ -70,7 +72,12 @@ jobs:
               $jwks = "https://$($authority.Host)/$tenant/discovery/v2.0/keys"
               $keys = Invoke-RestMethod -Uri $jwks -TimeoutSec 30
               if (!$keys.keys) { throw 'External ID signing keys are unavailable.' }
-              az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --settings "ENTRA_EXTERNAL_HOST=$($authority.Host)" "ENTRA_EXTERNAL_TENANT_ID=$tenant" "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)" --output none
+              $settings = @("ENTRA_EXTERNAL_HOST=$($authority.Host)", "ENTRA_EXTERNAL_TENANT_ID=$tenant", "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)")
+              if ($env:ENTRA_BILLING_EXEMPT_OBJECT_ID) {
+                if ($env:ENTRA_BILLING_EXEMPT_OBJECT_ID -notmatch '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$') { throw 'Invalid workforce Object ID for the billing exemption.' }
+                $settings += "ENTRA_BILLING_EXEMPT_OBJECT_ID=$($env:ENTRA_BILLING_EXEMPT_OBJECT_ID)"
+              }
+              az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --output none --settings @settings
               if ($LASTEXITCODE -ne 0) { throw 'Azure CLI could not set the Function application settings. See the CLI error in the deployment log.' }
             } catch {
               $message = $_.Exception.Message -replace '[\r\n]+', ' '

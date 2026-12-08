@@ -68,26 +68,52 @@ export function verifyWebhook(raw, signature, secret, now) {
   return event;
 }
 
-export function billingFromEnvironment(store, env = process.env) {
+export function billingFromEnvironment(
+  store,
+  env = process.env,
+  { enforceFreeTier = false } = {},
+) {
+  // Plan limits work while Stripe settings are still being staged.
+  let stripe;
+  let origin;
   if (
-    !env.STRIPE_SECRET_KEY &&
-    !env.STRIPE_WEBHOOK_SECRET &&
-    !env.FOLIO_BILLING_ORIGIN
-  )
-    return;
-  if (!env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_"))
-    throw new Error("STRIPE_WEBHOOK_SECRET is required.");
-  const origin = new URL(env.FOLIO_BILLING_ORIGIN);
-  const loopback = ["localhost", "127.0.0.1"].includes(origin.hostname);
+    env.STRIPE_SECRET_KEY &&
+    env.STRIPE_WEBHOOK_SECRET &&
+    env.FOLIO_BILLING_ORIGIN &&
+    env.STRIPE_PORTAL_CONFIGURATION
+  ) {
+    if (!env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_"))
+      throw new Error("STRIPE_WEBHOOK_SECRET is required.");
+    origin = new URL(env.FOLIO_BILLING_ORIGIN);
+    const loopback = ["localhost", "127.0.0.1"].includes(origin.hostname);
+    if (
+      origin.href !== origin.origin + "/" ||
+      !(
+        origin.protocol === "https:" ||
+        (loopback && origin.protocol === "http:")
+      )
+    )
+      throw new Error(
+        "FOLIO_BILLING_ORIGIN must be an HTTPS origin or a loopback HTTP origin.",
+      );
+    if (!env.STRIPE_PORTAL_CONFIGURATION?.startsWith("bpc_"))
+      throw new Error("STRIPE_PORTAL_CONFIGURATION is required.");
+    stripe = createStripeClient(env.STRIPE_SECRET_KEY);
+  }
+  if (!enforceFreeTier && !stripe) return;
+  const exemptObjectId = env.ENTRA_BILLING_EXEMPT_OBJECT_ID;
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (
-    origin.href !== origin.origin + "/" ||
-    !(origin.protocol === "https:" || (loopback && origin.protocol === "http:"))
+    exemptObjectId &&
+    (!uuid.test(exemptObjectId) || !uuid.test(env.ENTRA_TENANT_ID || ""))
   )
     throw new Error(
-      "FOLIO_BILLING_ORIGIN must be an HTTPS origin or a loopback HTTP origin.",
+      "Billing exemption requires a valid workforce Entra tenant and object ID.",
     );
-  if (!env.STRIPE_PORTAL_CONFIGURATION?.startsWith("bpc_"))
-    throw new Error("STRIPE_PORTAL_CONFIGURATION is required.");
+  const exemptUser = exemptObjectId
+    ? `${env.ENTRA_TENANT_ID}:${exemptObjectId}`.toLowerCase()
+    : undefined;
   let catalog;
   try {
     catalog = readFileSync(new URL("./plans.json", import.meta.url), "utf8");
@@ -100,9 +126,10 @@ export function billingFromEnvironment(store, env = process.env) {
   }
   return createBilling({
     store,
-    origin: origin.origin,
+    origin: origin?.origin,
     catalog: JSON.parse(catalog),
-    stripe: createStripeClient(env.STRIPE_SECRET_KEY || ""),
+    stripe,
+    exemptUser,
     secret: env.STRIPE_WEBHOOK_SECRET,
     portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION,
     partnerCodes: JSON.parse(env.FOLIO_PARTNER_CODES || "{}"),
@@ -117,6 +144,7 @@ export function createBilling({
   secret,
   portalConfiguration,
   partnerCodes = {},
+  exemptUser,
   now = () => Math.floor(Date.now() / 1000),
 }) {
   const free = catalog.plans.find((plan) => plan.billing === "free");
@@ -143,7 +171,9 @@ export function createBilling({
     throw new Error(
       "The billing catalog contains an invalid price or allowance.",
     );
-  const returnUrl = `${origin}/?billing=1`;
+  const checkoutEnabled = Boolean(stripe);
+  const returnUrl = checkoutEnabled ? `${origin}/?billing=1` : undefined;
+  const isExempt = (user) => user.toLowerCase() === exemptUser;
   const recordId = "account";
   const empty = { id: recordId, freeUsed: 0 };
   const localWrites = new Map();
@@ -305,7 +335,8 @@ export function createBilling({
     !["canceled", "incomplete_expired"].includes(state.subscription.status);
   async function refresh(key) {
     const state = (await store.get(key, recordId)) || empty;
-    if (state.pending?.session) return syncCheckout(key, state);
+    if (checkoutEnabled && state.pending?.session)
+      return syncCheckout(key, state);
     if (state.pending && state.pending.end <= now())
       return change(key, (current) =>
         current.pending?.order === state.pending.order &&
@@ -313,7 +344,8 @@ export function createBilling({
           ? { ...current, pending: null }
           : null,
       );
-    if (renewable(state)) return syncSubscription(key, state.subscription.id);
+    if (checkoutEnabled && renewable(state))
+      return syncSubscription(key, state.subscription.id);
     return state;
   }
 
@@ -441,20 +473,38 @@ export function createBilling({
   return {
     async route({ method, path, body, user }) {
       const key = accountKey(user);
+      const exempt = isExempt(user);
       if (path === "/api/billing" && method === "GET") {
+        if (exempt)
+          return {
+            enabled: true,
+            exempt: true,
+            plan: "Directory access",
+            checkoutEnabled: false,
+          };
         const state = await refresh(key);
         return {
           enabled: true,
+          checkoutEnabled,
           locale: catalog.locale,
           currency: catalog.currency,
           plans: [...sellable.values()],
           ...offer(state),
-          canManage: Boolean(state.customer && portalConfiguration),
-          pending: Boolean(state.pending?.session),
+          canManage: Boolean(
+            checkoutEnabled && state.customer && portalConfiguration,
+          ),
+          pending: Boolean(checkoutEnabled && state.pending?.session),
           pendingPlan: state.pending?.plan.id || null,
-          canPurchase: !active(state) && !renewable(state),
+          canPurchase: checkoutEnabled && !active(state) && !renewable(state),
         };
       }
+      if (exempt)
+        throw billingError(
+          409,
+          "Directory access doesn't require a paid plan.",
+        );
+      if (!checkoutEnabled)
+        throw billingError(503, "Paid plans are currently unavailable.");
       if (path === "/api/billing/checkout" && method === "POST")
         return checkout(key, body?.plan);
       if (path === "/api/billing/portal" && method === "POST") {
@@ -481,6 +531,7 @@ export function createBilling({
       throw billingError(404, "Billing action not found.");
     },
     async beforeClosure(user) {
+      if (isExempt(user)) return;
       const state = await refresh(accountKey(user));
       if (renewable(state) || state.pending)
         throw billingError(
@@ -489,6 +540,7 @@ export function createBilling({
         );
     },
     async reserve(user) {
+      if (isExempt(user)) return;
       const key = accountKey(user);
       const current = await store.get(key, recordId);
       if (
@@ -503,7 +555,9 @@ export function createBilling({
         if (offer(state).remaining < 1)
           throw billingError(
             402,
-            "You have used all your tailoring runs. Open Billing to choose a plan.",
+            checkoutEnabled
+              ? "You have used all your tailoring runs. Open Billing to view your plan."
+              : "You have used all your tailoring runs. You can still track applications and export saved documents.",
           );
         termId = term?.id;
         return term
@@ -522,6 +576,7 @@ export function createBilling({
         });
     },
     async webhook(raw, signature) {
+      if (!checkoutEnabled) throw billingError(404, "Not found.");
       const event = verifyWebhook(raw, signature, secret, now());
       const object = event.data?.object;
       if (

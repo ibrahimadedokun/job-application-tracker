@@ -36,7 +36,9 @@ app.http("folio", {
     api: createApi({
       store,
       accounts,
-      billing: billingFromEnvironment(store),
+      billing: billingFromEnvironment(store, process.env, {
+        enforceFreeTier: true,
+      }),
       generate: createFoundryGenerator(),
     }),
   }),

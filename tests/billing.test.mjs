@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createBilling, createStripeClient } from "../server/billing.mjs";
+import {
+  billingFromEnvironment,
+  createBilling,
+  createStripeClient,
+} from "../server/billing.mjs";
 import { createApi } from "../server/application.mjs";
 import { demoGenerate } from "../server/demo.mjs";
 import { createAzureHttpHandler } from "../blazor/infra/azure/api/http.mjs";
@@ -403,5 +407,57 @@ test("the Stripe client pins the API version and sends the order idempotency key
       )
     ).id,
     "cs_test_fixture",
+  );
+});
+
+test("Foundry enforces Free before checkout and exempts exactly one workforce identity", async () => {
+  const { store } = fixture();
+  const workforce = "11111111-1111-4111-8111-111111111111";
+  const external = "22222222-2222-4222-8222-222222222222";
+  const owner = "33333333-3333-4333-8333-333333333333";
+  const colleague = "44444444-4444-4444-8444-444444444444";
+  const billing = billingFromEnvironment(
+    store,
+    {
+      ENTRA_TENANT_ID: workforce,
+      ENTRA_BILLING_EXEMPT_OBJECT_ID: owner,
+      STRIPE_SECRET_KEY: "sk_test_staged",
+    },
+    { enforceFreeTier: true },
+  );
+  const api = createApi({ store, billing });
+  const info = async (user) =>
+    (await api({ user, method: "GET", path: "/api/billing" })).body;
+  const exempt = `${workforce}:${owner}`;
+  const sameObjectInOtherTenant = `${external}:${owner}`;
+
+  assert.equal((await info(exempt)).exempt, true);
+  for (let i = 0; i < 3; i++)
+    assert.equal(await billing.reserve(exempt), undefined);
+  for (const user of [sameObjectInOtherTenant, `${workforce}:${colleague}`]) {
+    const status = await info(user);
+    assert.equal(status.plan, "Free");
+    assert.equal(status.remaining, 2);
+    assert.equal(status.checkoutEnabled, false);
+    assert.equal(status.canPurchase, false);
+    await billing.reserve(user);
+    await billing.reserve(user);
+    await assert.rejects(billing.reserve(user), { status: 402 });
+    assert.equal((await info(user)).remaining, 0);
+    assert.equal(
+      (
+        await api({
+          user,
+          method: "POST",
+          path: "/api/billing/checkout",
+          body: { plan: "plus" },
+        })
+      ).status,
+      503,
+    );
+  }
+  assert.equal(
+    (await api({ method: "POST", path: "/api/billing/webhook" })).status,
+    404,
   );
 });

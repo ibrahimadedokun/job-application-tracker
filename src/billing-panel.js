@@ -43,8 +43,13 @@ export function mountBilling(panel, request) {
         "/pricing/index.html";
       return;
     }
-    element(panel, "p", "Stripe test mode. Use a Stripe test card.");
+    if (current.checkoutEnabled)
+      element(panel, "p", "Stripe test mode. Use a Stripe test card.");
     element(panel, "h2", current.plan);
+    if (current.exempt) {
+      element(panel, "p", "This account has no plan limit on tailoring runs.");
+      return;
+    }
     const expires = current.expiresAt
       ? ` · ${current.renews ? "Paid through" : "Access ends"} ${new Date(current.expiresAt).toLocaleString()}`
       : "";
@@ -53,6 +58,12 @@ export function mountBilling(panel, request) {
       "p",
       `${current.remaining} tailoring runs remaining${expires}`,
     );
+    if (!current.checkoutEnabled) {
+      element(panel, "p", "Paid upgrades are currently unavailable.");
+      element(panel, "a", "View plans and pricing").href =
+        "/pricing/index.html";
+      return;
+    }
     const actions = element(panel, "div", null, "account-actions");
     button(actions, "Refresh billing", load);
     if (current.canManage)

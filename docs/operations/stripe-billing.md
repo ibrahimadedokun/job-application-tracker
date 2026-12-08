@@ -36,9 +36,21 @@ Use a dedicated test environment and fictional account and document data.
 | `FOLIO_BILLING_ORIGIN`        | Folio browser origin used for Stripe returns. Use HTTPS on Azure, or the exact loopback origin used by the browser locally.                                              |
 | `FOLIO_PARTNER_CODES`         | Optional JSON object mapping SHA-256 digests of single-use codes to `{"durationDays":90,"tailoringRuns":60}`                                                             |
 
-Billing and quotas activate together when Stripe is configured. A partial
-Stripe configuration fails startup instead of silently disabling billing.
+The Blazor Foundry API enforces plan limits before Stripe is configured. The
+Billing screen shows the account's plan and remaining allowance. Stripe checkout
+and partner redemption are available after all four Stripe settings are present.
 The server rejects live Stripe keys and live webhook events.
+
+Set `ENTRA_BILLING_EXEMPT_OBJECT_ID` in the Foundry Function's application
+settings to exempt a single workforce account from plan limits. Use the
+user's Object ID from the workforce directory. For GitHub Actions deployments,
+set the repository variable `FOLIO_BILLING_EXEMPT_OBJECT_ID` to pass the value
+to the Function. The API checks both that
+Object ID and the verified `ENTRA_TENANT_ID`, so other workforce users and
+External ID users remain subject to plan limits.
+
+Free allowances begin with usage recorded by the billing service. Previously
+saved drafts remain accessible and do not consume the new allowance.
 
 ## Configure plans and partner access
 
