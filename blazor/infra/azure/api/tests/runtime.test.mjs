@@ -197,7 +197,9 @@ test("external and directory accounts require their own issuer, app and signing 
       ...patch,
     })
       .setProtectedHeader({ alg: "RS256" })
-      .setIssuer(`https://${identity.host}/${identity.tenantId}/v2.0`)
+      .setIssuer(
+        `https://${identity === external ? identity.tenantId + ".ciamlogin.com" : identity.host}/${identity.tenantId}/v2.0`,
+      )
       .setAudience(identity.clientId)
       .setIssuedAt()
       .setExpirationTime("5m")

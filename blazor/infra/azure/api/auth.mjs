@@ -15,7 +15,10 @@ export function createAuthenticate({
     !/^[a-z0-9][a-z0-9-]*\.ciamlogin\.com$/.test(host)
   )
     throw new Error("Invalid Entra authority host.");
-  const issuer = `https://${host}/${tenantId}/v2.0`;
+  // External ID discovery uses the tenant UUID as the token issuer's subdomain.
+  const issuerHost =
+    host === "login.microsoftonline.com" ? host : `${tenantId}.ciamlogin.com`;
+  const issuer = `https://${issuerHost}/${tenantId}/v2.0`;
   const keys =
     keySet ||
     createRemoteJWKSet(

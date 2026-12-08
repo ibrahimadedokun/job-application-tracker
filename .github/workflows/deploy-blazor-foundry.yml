@@ -66,9 +66,10 @@ jobs:
               if ($external.clientId -cnotmatch '^[a-f0-9-]{36}$') { throw 'Invalid External ID application ID.' }
               $tenant = $authority.Segments[1].TrimEnd('/')
               $metadata = Invoke-RestMethod -Uri "$($external.authority)/.well-known/openid-configuration" -TimeoutSec 30
-              if ($metadata.issuer -cne $external.authority) { throw "External ID discovery returned issuer '$($metadata.issuer)'." }
+              if ($metadata.issuer -cne "https://$tenant.ciamlogin.com/$tenant/v2.0") { throw "External ID discovery returned issuer '$($metadata.issuer)'." }
               $jwks = "https://$($authority.Host)/$tenant/discovery/v2.0/keys"
-              if ($metadata.jwks_uri -cne $jwks) { throw "External ID discovery returned signing key endpoint '$($metadata.jwks_uri)'." }
+              $keys = Invoke-RestMethod -Uri $jwks -TimeoutSec 30
+              if (!$keys.keys) { throw 'External ID signing keys are unavailable.' }
               az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --settings "ENTRA_EXTERNAL_HOST=$($authority.Host)" "ENTRA_EXTERNAL_TENANT_ID=$tenant" "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)" --output none
               if ($LASTEXITCODE -ne 0) { throw 'Azure CLI could not set the Function application settings. See the CLI error in the deployment log.' }
             } catch {
