@@ -77,6 +77,11 @@ jobs:
                 if ($env:ENTRA_BILLING_EXEMPT_OBJECT_ID -notmatch '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$') { throw 'Invalid workforce Object ID for the billing exemption.' }
                 $settings += "ENTRA_BILLING_EXEMPT_OBJECT_ID=$($env:ENTRA_BILLING_EXEMPT_OBJECT_ID)"
               }
+              $exemptAccountHash = $deployment.release.billing_exempt_account_hash
+              if ($exemptAccountHash) {
+                if ($exemptAccountHash -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid billing exemption account hash.' }
+                $settings += "ENTRA_BILLING_EXEMPT_ACCOUNT_HASH=$exemptAccountHash"
+              }
               az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --output none --settings @settings
               if ($LASTEXITCODE -ne 0) { throw 'Azure CLI could not set the Function application settings. See the CLI error in the deployment log.' }
             } catch {

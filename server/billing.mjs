@@ -111,9 +111,11 @@ export function billingFromEnvironment(
     throw new Error(
       "Billing exemption requires a valid workforce Entra tenant and object ID.",
     );
-  const exemptUser = exemptObjectId
-    ? `${env.ENTRA_TENANT_ID}:${exemptObjectId}`.toLowerCase()
-    : undefined;
+  const exemptAccountHash = exemptObjectId
+    ? hash(`${env.ENTRA_TENANT_ID}:${exemptObjectId}`.toLowerCase())
+    : env.ENTRA_BILLING_EXEMPT_ACCOUNT_HASH;
+  if (exemptAccountHash && !/^[0-9a-f]{64}$/.test(exemptAccountHash))
+    throw new Error("Billing exemption requires a SHA-256 account hash.");
   let catalog;
   try {
     catalog = readFileSync(new URL("./plans.json", import.meta.url), "utf8");
@@ -129,7 +131,7 @@ export function billingFromEnvironment(
     origin: origin?.origin,
     catalog: JSON.parse(catalog),
     stripe,
-    exemptUser,
+    exemptAccountHash,
     secret: env.STRIPE_WEBHOOK_SECRET,
     portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION,
     partnerCodes: JSON.parse(env.FOLIO_PARTNER_CODES || "{}"),
@@ -144,7 +146,7 @@ export function createBilling({
   secret,
   portalConfiguration,
   partnerCodes = {},
-  exemptUser,
+  exemptAccountHash,
   now = () => Math.floor(Date.now() / 1000),
 }) {
   const free = catalog.plans.find((plan) => plan.billing === "free");
@@ -173,7 +175,10 @@ export function createBilling({
     );
   const checkoutEnabled = Boolean(stripe);
   const returnUrl = checkoutEnabled ? `${origin}/?billing=1` : undefined;
-  const isExempt = (user) => user.toLowerCase() === exemptUser;
+  const isExempt = (user) =>
+    Boolean(
+      exemptAccountHash && hash(user.toLowerCase()) === exemptAccountHash,
+    );
   const recordId = "account";
   const empty = { id: recordId, freeUsed: 0 };
   const localWrites = new Map();

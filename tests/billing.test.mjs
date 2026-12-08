@@ -429,9 +429,20 @@ test("Foundry enforces Free before checkout and exempts exactly one workforce id
   const info = async (user) =>
     (await api({ user, method: "GET", path: "/api/billing" })).body;
   const exempt = `${workforce}:${owner}`;
+  const fromHash = billingFromEnvironment(
+    store,
+    {
+      ENTRA_BILLING_EXEMPT_ACCOUNT_HASH: digest(exempt),
+    },
+    { enforceFreeTier: true },
+  );
   const sameObjectInOtherTenant = `${external}:${owner}`;
 
   assert.equal((await info(exempt)).exempt, true);
+  const hashedStatus = (user) =>
+    fromHash.route({ method: "GET", path: "/api/billing", user });
+  assert.equal((await hashedStatus(exempt)).exempt, true);
+  assert.equal((await hashedStatus(sameObjectInOtherTenant)).plan, "Free");
   for (let i = 0; i < 3; i++)
     assert.equal(await billing.reserve(exempt), undefined);
   for (const user of [sameObjectInOtherTenant, `${workforce}:${colleague}`]) {

@@ -45,9 +45,11 @@ Set `ENTRA_BILLING_EXEMPT_OBJECT_ID` in the Foundry Function's application
 settings to exempt a single workforce account from plan limits. Use the
 user's Object ID from the workforce directory. For GitHub Actions deployments,
 set the repository variable `FOLIO_BILLING_EXEMPT_OBJECT_ID` to pass the value
-to the Function. The API checks both that
-Object ID and the verified `ENTRA_TENANT_ID`, so other workforce users and
-External ID users remain subject to plan limits.
+to the Function. An installation can also set
+`release.billing_exempt_account_hash` in its release metadata to the SHA-256
+hex digest of the lowercase `<workforce-tenant-id>:<object-id>` string, without
+a trailing newline. The Function matches the verified tenant and object IDs,
+so other workforce and External ID users remain subject to plan limits.
 
 Free allowances begin with usage recorded by the billing service. Previously
 saved drafts remain accessible and do not consume the new allowance.
