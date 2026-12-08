@@ -60,16 +60,22 @@ jobs:
           $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
           $external = $deployment.runtime_config.externalIdentity
           if ($external) {
-            $authority = [uri]$external.authority
-            if ($external.authority -cnotmatch '^https://[a-z0-9][a-z0-9-]*\.ciamlogin\.com/[a-f0-9-]{36}/v2\.0$') { throw 'Invalid External ID authority.' }
-            if ($external.clientId -cnotmatch '^[a-f0-9-]{36}$') { throw 'Invalid External ID application ID.' }
-            $tenant = $authority.Segments[1].TrimEnd('/')
-            $metadata = Invoke-RestMethod -Uri "$($external.authority)/.well-known/openid-configuration" -TimeoutSec 30
-            if ($metadata.issuer -cne $external.authority) { throw 'External ID discovery returned an unexpected issuer.' }
-            $jwks = "https://$($authority.Host)/$tenant/discovery/v2.0/keys"
-            if ($metadata.jwks_uri -cne $jwks) { throw 'External ID discovery returned an unexpected signing key endpoint.' }
-            az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --settings "ENTRA_EXTERNAL_HOST=$($authority.Host)" "ENTRA_EXTERNAL_TENANT_ID=$tenant" "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)" --output none
-            if ($LASTEXITCODE -ne 0) { throw 'Could not set the External ID configuration.' }
+            try {
+              $authority = [uri]$external.authority
+              if ($external.authority -cnotmatch '^https://[a-z0-9][a-z0-9-]*\.ciamlogin\.com/[a-f0-9-]{36}/v2\.0$') { throw 'Invalid External ID authority.' }
+              if ($external.clientId -cnotmatch '^[a-f0-9-]{36}$') { throw 'Invalid External ID application ID.' }
+              $tenant = $authority.Segments[1].TrimEnd('/')
+              $metadata = Invoke-RestMethod -Uri "$($external.authority)/.well-known/openid-configuration" -TimeoutSec 30
+              if ($metadata.issuer -cne $external.authority) { throw "External ID discovery returned issuer '$($metadata.issuer)'." }
+              $jwks = "https://$($authority.Host)/$tenant/discovery/v2.0/keys"
+              if ($metadata.jwks_uri -cne $jwks) { throw "External ID discovery returned signing key endpoint '$($metadata.jwks_uri)'." }
+              az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --settings "ENTRA_EXTERNAL_HOST=$($authority.Host)" "ENTRA_EXTERNAL_TENANT_ID=$tenant" "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)" --output none
+              if ($LASTEXITCODE -ne 0) { throw 'Azure CLI could not set the Function application settings. See the CLI error in the deployment log.' }
+            } catch {
+              $message = $_.Exception.Message -replace '[\r\n]+', ' '
+              Write-Host "::error title=External ID deployment::$message"
+              throw
+            }
           }
       - name: Publish the existing Blazor Foundry installation
         working-directory: blazor
