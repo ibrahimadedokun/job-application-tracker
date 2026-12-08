@@ -28,9 +28,16 @@ export function hostingConfiguration(config) {
     throw new Error(
       "Expected the HTTPS origin of this deployment's Function App.",
     );
-  const externalOrigin = config.externalIdentity
-    ? " " + new URL(config.externalIdentity.authority).origin
-    : "";
+  let externalOrigins = "";
+  if (config.externalIdentity) {
+    const authority = new URL(config.externalIdentity.authority);
+    const tenant = authority.pathname.split("/")[1];
+    externalOrigins =
+      " " +
+      [...new Set([authority.origin, `https://${tenant}.ciamlogin.com`])].join(
+        " ",
+      );
+  }
   return {
     navigationFallback: {
       rewrite: "/index.html",
@@ -50,7 +57,7 @@ export function hostingConfiguration(config) {
       { route: "/interop/*", headers: { "Cache-Control": "no-cache" } },
     ],
     globalHeaders: {
-      "Content-Security-Policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${origin.origin} https://login.microsoftonline.com${externalOrigin}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com${externalOrigin}`,
+      "Content-Security-Policy": `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${origin.origin} https://login.microsoftonline.com${externalOrigins}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com${externalOrigins}`,
       "Cache-Control": "no-cache",
       "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "X-Content-Type-Options": "nosniff",

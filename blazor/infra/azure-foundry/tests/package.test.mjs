@@ -70,7 +70,7 @@ test("Foundry publishes only the configured External ID origin and public app fi
     hostingConfiguration(config).globalHeaders["Content-Security-Policy"];
   assert.match(
     policy,
-    /connect-src [^;]+ https:\/\/folio-customers\.ciamlogin\.com;/,
+    /connect-src [^;]+ https:\/\/folio-customers\.ciamlogin\.com https:\/\/33333333-3333-4333-8333-333333333333\.ciamlogin\.com;/,
   );
   assert.throws(() =>
     configure({
