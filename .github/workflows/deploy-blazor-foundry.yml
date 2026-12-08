@@ -53,6 +53,24 @@ jobs:
           client-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_TENANT_ID }}
           subscription-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_SUBSCRIPTION_ID }}
+      - name: Configure the Function for public sign-up
+        working-directory: blazor
+        shell: pwsh
+        run: |
+          $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
+          $external = $deployment.runtime_config.externalIdentity
+          if ($external) {
+            $authority = [uri]$external.authority
+            if ($external.authority -cnotmatch '^https://[a-z0-9][a-z0-9-]*\.ciamlogin\.com/[a-f0-9-]{36}/v2\.0$') { throw 'Invalid External ID authority.' }
+            if ($external.clientId -cnotmatch '^[a-f0-9-]{36}$') { throw 'Invalid External ID application ID.' }
+            $tenant = $authority.Segments[1].TrimEnd('/')
+            $metadata = Invoke-RestMethod -Uri "$($external.authority)/.well-known/openid-configuration" -TimeoutSec 30
+            if ($metadata.issuer -cne $external.authority) { throw 'External ID discovery returned an unexpected issuer.' }
+            $jwks = "https://$($authority.Host)/$tenant/discovery/v2.0/keys"
+            if ($metadata.jwks_uri -cne $jwks) { throw 'External ID discovery returned an unexpected signing key endpoint.' }
+            az functionapp config appsettings set --resource-group $deployment.release.resource_group --name $deployment.release.api_name --subscription $deployment.release.subscription_id --settings "ENTRA_EXTERNAL_HOST=$($authority.Host)" "ENTRA_EXTERNAL_TENANT_ID=$tenant" "ENTRA_EXTERNAL_CLIENT_ID=$($external.clientId)" --output none
+            if ($LASTEXITCODE -ne 0) { throw 'Could not set the External ID configuration.' }
+          }
       - name: Publish the existing Blazor Foundry installation
         working-directory: blazor
         shell: pwsh
@@ -64,6 +82,15 @@ jobs:
           $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
           node ./infra/azure-foundry/smoke.mjs $deployment.web_url
           if ($LASTEXITCODE -ne 0) { throw 'Live deployment smoke test failed.' }
+          if ($deployment.runtime_config.externalIdentity) {
+            $published = Invoke-RestMethod -Uri "$($deployment.web_url)/config.json" -TimeoutSec 30
+            $expected = $deployment.runtime_config.externalIdentity
+            if ($published.externalIdentity.authority -cne $expected.authority -or
+                $published.externalIdentity.clientId -cne $expected.clientId -or
+                $published.externalIdentity.scope -cne $expected.scope) {
+              throw 'The published site is missing the expected External ID configuration.'
+            }
+          }
       - name: Sign out of Azure
         if: always()
         run: az logout

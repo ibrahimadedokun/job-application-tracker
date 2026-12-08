@@ -12,6 +12,11 @@
     "apiUrl": "https://folio-dev-blazor-foundry-api-fd3e4e96dffb.azurewebsites.net",
     "authority": "https://login.microsoftonline.com/4f1a16bd-a6ad-4949-94b4-afaa1ca2b5f4/v2.0",
     "clientId": "1c938c2f-fbee-467c-99e4-da390a31c93f",
+    "externalIdentity": {
+      "authority": "https://jobapplicationtrackerusers.ciamlogin.com/8307289b-8604-4a76-93ec-09935b8a6c81/v2.0",
+      "clientId": "05453471-28b6-460d-81df-4765f6829f37",
+      "scope": "openid profile email api://05453471-28b6-460d-81df-4765f6829f37/access_as_user"
+    },
     "local": false,
     "privacyUrl": "",
     "provider": "azure",
