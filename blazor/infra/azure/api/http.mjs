@@ -16,19 +16,24 @@ export function createAzureHttpHandler({
       body: status === 204 ? "" : JSON.stringify(body),
     });
     // Never trust x-ms-client-principal: this Function App is directly reachable.
-    const identity = await authenticate(request.headers.get("authorization"), {
-      details: true,
-      proof:
-        path === "/api/account/closure"
-          ? request.headers.get("x-folio-sign-in-proof")
-          : undefined,
-    });
+    const webhook =
+      path === "/api/billing/webhook" && request.method === "POST";
+    const identity =
+      !webhook &&
+      (await authenticate(request.headers.get("authorization"), {
+        details: true,
+        proof:
+          path === "/api/account/closure"
+            ? request.headers.get("x-folio-sign-in-proof")
+            : undefined,
+      }));
     const user = typeof identity === "string" ? identity : identity?.user;
-    if (!user)
+    if (!user && !webhook)
       return respond(401, {
         error: "Sign in to access your private workspace.",
       });
     let body = null;
+    let raw;
     try {
       const chunks = [];
       let size = 0;
@@ -40,8 +45,8 @@ export function createAzureHttpHandler({
           chunks.push(Buffer.from(chunk));
         }
       }
-      const raw = Buffer.concat(chunks).toString("utf8");
-      body = raw ? JSON.parse(raw) : null;
+      raw = Buffer.concat(chunks);
+      if (!webhook && raw.length) body = JSON.parse(raw.toString("utf8"));
     } catch {
       return respond(400, { error: "Invalid JSON request." });
     }
@@ -49,6 +54,10 @@ export function createAzureHttpHandler({
       method: request.method,
       path,
       body,
+      ...(webhook && {
+        raw,
+        signature: request.headers.get("stripe-signature"),
+      }),
       requestId: context?.invocationId,
       log: context ? (message) => context.info(message) : undefined,
       user,

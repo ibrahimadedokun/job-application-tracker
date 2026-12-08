@@ -11,20 +11,27 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ local: true, demo }));
     return;
   }
-  let raw = "";
+  const chunks = [];
+  let size = 0;
   try {
     for await (const chunk of req) {
-      raw += chunk;
-      if (Buffer.byteLength(raw) > 90000) {
+      size += chunk.byteLength;
+      chunks.push(chunk);
+      if (size > 90000) {
         res.writeHead(413);
         res.end(JSON.stringify({ error: "Request too large." }));
         return;
       }
     }
+    const raw = Buffer.concat(chunks);
+    const path = req.url.split("?")[0];
+    const webhook = path === "/api/billing/webhook";
     const result = await api({
       method: req.method,
-      path: req.url.split("?")[0],
-      body: raw ? JSON.parse(raw) : null,
+      path,
+      raw,
+      signature: req.headers["stripe-signature"],
+      body: !webhook && raw.length ? JSON.parse(raw.toString("utf8")) : null,
       user: "local-developer",
     });
     res.writeHead(result.status);

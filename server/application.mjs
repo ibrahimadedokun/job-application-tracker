@@ -15,12 +15,26 @@ const publicProfile = (record) =>
     ? { displayName: record.displayName, headline: record.headline }
     : null;
 
-export function createApi({ store, generate, accounts } = {}) {
+export function createApi({ store, generate, accounts, billing } = {}) {
   return observeRequest(async function api(
-    { method, path, body, user, authTime },
+    { method, path, body, user, authTime, raw, signature },
     span,
   ) {
     const response = (status, data) => ({ status, body: data });
+    if (path === "/api/billing/webhook") {
+      if (!billing || method !== "POST")
+        return response(404, { error: "Not found." });
+      try {
+        await billing.webhook(raw, signature);
+        return response(200, { received: true });
+      } catch (error) {
+        return response(error.status || 500, {
+          error: error.status
+            ? error.message
+            : "Unable to process Stripe event.",
+        });
+      }
+    }
     if (!user)
       return response(401, {
         error: "Sign in to access your private workspace.",
@@ -52,6 +66,7 @@ export function createApi({ store, generate, accounts } = {}) {
           return response(400, {
             error: "Type DELETE to confirm account closure.",
           });
+        await billing?.beforeClosure(user);
         await accounts.request(user);
         return response(202, { pending: true });
       }
@@ -59,6 +74,13 @@ export function createApi({ store, generate, accounts } = {}) {
         return response(410, { error: "This account is closing or closed." });
       if (Buffer.byteLength(JSON.stringify(body || {})) > 90000)
         return response(413, { error: "Request too large." });
+      if (path === "/api/billing" || path.startsWith("/api/billing/")) {
+        if (!billing && path === "/api/billing" && method === "GET")
+          return response(200, { enabled: false });
+        if (!billing)
+          return response(404, { error: "Billing is unavailable." });
+        return response(200, await billing.route({ method, path, body, user }));
+      }
       if (path === "/api/profile") {
         if (!["GET", "PATCH", "DELETE"].includes(method))
           return response(405, { error: "Method not allowed." });
@@ -125,36 +147,44 @@ export function createApi({ store, generate, accounts } = {}) {
             error:
               "Document storage limit reached for this application. Export your records before deleting it.",
           });
-        const output = await span("model.generate", () =>
-          generate(job, source),
-        );
-        const parsed = resultSchema.safeParse(output);
-        if (!parsed.success)
-          return response(502, {
-            error: "The AI returned an invalid document. No version was saved.",
-          });
-        const generated = parsed.data;
-        const version = {
-          id: randomUUID(),
-          createdAt: new Date().toISOString(),
-          source: { cv: source.cv, coverLetter: source.coverLetter },
-          ...generated,
-        };
-        const updated = {
-          ...job,
-          versions: [...job.versions, version],
-          revision: randomUUID(),
-          updatedAt: new Date().toISOString(),
-        };
-        if (Buffer.byteLength(JSON.stringify(updated)) > 350000)
-          return response(400, {
-            error:
-              "Generated documents exceed the storage limit. Shorten your source documents and try again.",
-          });
-        await span("storage.write", () =>
-          store.put(user, updated, job.revision),
-        );
-        return response(201, updated);
+        const release = await billing?.reserve(user);
+        let saved = false;
+        try {
+          const output = await span("model.generate", () =>
+            generate(job, source),
+          );
+          const parsed = resultSchema.safeParse(output);
+          if (!parsed.success)
+            return response(502, {
+              error:
+                "The AI returned an invalid document. No version was saved.",
+            });
+          const generated = parsed.data;
+          const version = {
+            id: randomUUID(),
+            createdAt: new Date().toISOString(),
+            source: { cv: source.cv, coverLetter: source.coverLetter },
+            ...generated,
+          };
+          const updated = {
+            ...job,
+            versions: [...job.versions, version],
+            revision: randomUUID(),
+            updatedAt: new Date().toISOString(),
+          };
+          if (Buffer.byteLength(JSON.stringify(updated)) > 350000)
+            return response(400, {
+              error:
+                "Generated documents exceed the storage limit. Shorten your source documents and try again.",
+            });
+          await span("storage.write", () =>
+            store.put(user, updated, job.revision),
+          );
+          saved = true;
+          return response(201, updated);
+        } finally {
+          if (!saved && release) await span("billing.release", release);
+        }
       }
       if (!tailor && method === "PATCH") {
         const updated = updateJob(job, body);

@@ -10,6 +10,7 @@ export const sharedApiSources = new Map(
     "accounts.mjs",
     "application.mjs",
     "bedrock.mjs",
+    "billing.mjs",
     "foundry.mjs",
     "core.mjs",
     "telemetry.mjs",
@@ -208,6 +209,10 @@ export async function preparePackage(
     if (config.aiProvider === "bedrock" && file === "foundry.mjs") continue;
     await cp(source, resolve(shared, file));
   }
+  await cp(
+    resolve(blazorRoot, "../public/pricing/plans.json"),
+    resolve(shared, "plans.json"),
+  );
   await writeFile(
     resolve(artifacts, "web/config.json"),
     JSON.stringify(config, null, 2),

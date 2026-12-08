@@ -1,5 +1,6 @@
 import { app } from "@azure/functions";
 import { accountLifecycle } from "./shared/accounts.mjs";
+import { billingFromEnvironment } from "./shared/billing.mjs";
 import { createApi } from "./shared/application.mjs";
 import { createFoundryGenerator } from "./shared/foundry.mjs";
 import { createWorkspaceAuthenticate } from "./auth.mjs";
@@ -32,6 +33,11 @@ app.http("folio", {
         clientId: process.env.ENTRA_EXTERNAL_CLIENT_ID,
       },
     }),
-    api: createApi({ store, accounts, generate: createFoundryGenerator() }),
+    api: createApi({
+      store,
+      accounts,
+      billing: billingFromEnvironment(store),
+      generate: createFoundryGenerator(),
+    }),
   }),
 });

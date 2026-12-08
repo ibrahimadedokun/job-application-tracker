@@ -15,6 +15,18 @@ A private workspace for tracking job applications, tailoring CVs and cover lette
 
 AI drafts require human review. Uploaded formatting is not retained; scanned PDFs need OCR, which is not implemented. Deletion from active storage does not immediately erase retained recovery copies.
 
+## Plans and pricing
+
+Open [Plans and pricing](public/pricing/index.html) or select **Billing** in
+the signed-in workspace. Stripe test checkout supports Plus and Weekly
+subscriptions and the 7-day and 90-day passes. Partner access uses prepaid
+codes. Tracking, saved documents and export are available on every plan.
+
+Edit [plans.json](public/pricing/plans.json) and republish to change prices,
+allowances, pass durations or the partner enquiry link. See [Stripe test
+billing setup](docs/operations/stripe-billing.md) for supported deployments,
+credentials, webhook events and the acceptance checklist.
+
 ## Run locally
 
 Install Node.js 22+ and npm. Run these in separate terminals:

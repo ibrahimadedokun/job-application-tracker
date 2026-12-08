@@ -1,6 +1,7 @@
 import { accountLifecycle } from "./shared/accounts.mjs";
 import { app } from "@azure/functions";
 import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
+import { billingFromEnvironment } from "./shared/billing.mjs";
 import { createApi } from "./shared/application.mjs";
 import { createBedrockGenerator } from "./shared/bedrock.mjs";
 import { createAzureHttpHandler } from "./http.mjs";
@@ -34,6 +35,7 @@ app.http("folio", {
     api: createApi({
       store,
       accounts,
+      billing: billingFromEnvironment(store),
       generate: createBedrockGenerator({ client, timeoutMs: 55000 }),
     }),
   }),
