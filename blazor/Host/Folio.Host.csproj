@@ -7,5 +7,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
     <ProjectReference Include="../Client/Folio.Blazor.csproj" />
+    <InternalsVisibleTo Include="Folio.UnitTests" />
   </ItemGroup>
 </Project>

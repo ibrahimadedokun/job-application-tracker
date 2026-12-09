@@ -1400,26 +1400,31 @@ function Detail({ job, onClose, onUpdate, onDelete }) {
                     Delete this application and its documents from your
                     workspace? You cannot restore them in Folio.
                   </p>
-                  <button
-                    className="danger"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await request(`/api/jobs/${job.id}`, {
-                          method: "DELETE",
-                        });
-                        onDelete(job.id);
-                      })
-                    }
-                  >
-                    Confirm deletion
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => setConfirm(false)}
-                  >
-                    Keep application
-                  </button>
+                  <div className="deletion-actions">
+                    <button
+                      type="button"
+                      className="primary delete-confirm"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await request(`/api/jobs/${job.id}`, {
+                            method: "DELETE",
+                          });
+                          onDelete(job.id);
+                        })
+                      }
+                    >
+                      Confirm deletion
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => setConfirm(false)}
+                    >
+                      Keep application
+                    </button>
+                  </div>
                 </>
               ) : (
                 <button

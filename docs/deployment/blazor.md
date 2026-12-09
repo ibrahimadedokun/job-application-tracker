@@ -57,11 +57,18 @@ Run inside `blazor`, with the development instance stopped. Run build, test and 
 npm run build
 npx playwright install chromium
 npm test
+npm run test:unit
 npm run publish
 npm run test:published
 ```
 
 `build` compiles the interop assets and both .NET projects in Release. `test` starts its own servers and uses an isolated data directory. Stop an existing Blazor development instance first. Browser tests cover profiles, tracking, search, stages, tailoring, PDF/DOCX upload, downloads, export, deletion, mobile layout, pagination and authentication simulations.
+
+The Playwright suite lives in `blazor/tests/js`. The xUnit suite in
+`blazor/tests/unit` exercises C# workspace logic, models and the development
+API proxy. Run `npm run test:unit` from `blazor` to generate TRX results and
+Cobertura coverage under `.local/unit-results`. GitHub uploads both reports
+and requires every discovered C# unit test to pass before deployment.
 
 `publish` writes the ASP.NET Core host and static client to `.local/publish`. `test:published` repeats the browser suite against those optimized artifacts, with a local demo API and the Development environment for its proxy. Run the published host with a .NET 10 runtime. **The development API proxy is enabled only in Development.** A production deployment must supply a non-local `config.json` and the existing authenticated API; publishing does not deploy cloud resources or activate the local demo API in production.
 

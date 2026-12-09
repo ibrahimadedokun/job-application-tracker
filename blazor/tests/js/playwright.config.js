@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 export default defineConfig({
   testDir: ".",
   timeout: 60000,
@@ -25,7 +25,7 @@ export default defineConfig({
       DEMO_AI: "true",
       TABLE_NAME: "",
       DATA_DIR: fileURLToPath(
-        new URL(`../.local/e2e-${Date.now()}/`, import.meta.url),
+        new URL(`../../.local/e2e-${Date.now()}/`, import.meta.url),
       ),
     },
   },

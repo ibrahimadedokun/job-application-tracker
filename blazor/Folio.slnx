@@ -5,4 +5,7 @@
   <Folder Name="/Host/">
     <Project Path="Host/Folio.Host.csproj" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/unit/Folio.UnitTests.csproj" />
+  </Folder>
 </Solution>

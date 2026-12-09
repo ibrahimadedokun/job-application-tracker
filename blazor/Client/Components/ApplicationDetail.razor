@@ -18,7 +18,14 @@
                 @if (SafeUrl(job.Url)) { <a class="external" href="@job.Url" target="_blank" rel="noopener noreferrer">View original job <Icon Name="external" Size="14" /></a> }
                 <h3 class="history-title">Application timeline</h3><ol class="timeline">@foreach (var history in job.History) { <li><b>@history.Status</b><span>@history.At.ToLocalTime().ToString("g")</span></li> }</ol>
                 <div class="danger-zone">
-                    @if (confirm) { <p>Delete this application and its documents from your workspace? You cannot restore them in Folio.</p><button class="danger" disabled="@State.Busy" @onclick="Delete">Confirm deletion</button><button class="text-button" disabled="@State.Busy" @onclick="() => confirm = false">Keep application</button> }
+                    @if (confirm)
+                    {
+                        <p>Delete this application and its documents from your workspace? You cannot restore them in Folio.</p>
+                        <div class="deletion-actions">
+                            <button type="button" class="primary delete-confirm" disabled="@State.Busy" @onclick="Delete">Confirm deletion</button>
+                            <button type="button" class="secondary" disabled="@State.Busy" @onclick="() => confirm = false">Keep application</button>
+                        </div>
+                    }
                     else { <button class="text-button danger" @onclick="() => confirm = true"><Icon Name="trash" Size="15" /> Delete application &amp; documents</button> }
                 </div>
             }

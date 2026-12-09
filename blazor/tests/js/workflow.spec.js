@@ -187,6 +187,14 @@ test("create, search, update, tailor, download, export, delete and mobile layout
   await page
     .getByRole("button", { name: "Delete application & documents" })
     .click();
+  await page.getByRole("button", { name: "Keep application" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirm deletion" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Delete application & documents" })
+    .click();
   await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(

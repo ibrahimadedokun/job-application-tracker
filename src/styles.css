@@ -950,6 +950,17 @@ textarea::placeholder {
   font-size: 0.875rem;
   margin-bottom: 12px;
 }
+.deletion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.primary.delete-confirm {
+  background: #923e31;
+}
+.primary.delete-confirm:hover {
+  background: #743126;
+}
 .danger {
   color: #b46953;
 }

@@ -13,7 +13,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  unit:
+    uses: ./.github/workflows/blazor-unit.yml
   deploy:
+    needs: unit
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -47,7 +50,7 @@ jobs:
         working-directory: blazor
         run: |
           npx playwright install --with-deps chromium
-          npm test -- tests/versions.spec.js
+          npm test -- tests/js/versions.spec.js
       - uses: azure/login@v2
         with:
           client-id: ${{ vars.BLAZOR_FOUNDRY_AZURE_CLIENT_ID }}

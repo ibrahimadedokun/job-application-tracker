@@ -1,0 +1,38 @@
+name: Blazor C# unit tests
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Run C# unit tests and collect coverage
+        run: npm run test:unit --prefix blazor
+      - name: Require every discovered test to pass
+        shell: pwsh
+        run: |
+          [xml]$result = Get-Content blazor/.local/unit-results/unit-tests.trx -Raw
+          $counters = $result.TestRun.ResultSummary.Counters
+          $total = [int]$counters.total
+          $passed = [int]$counters.passed
+          Write-Host "C# unit tests passed: $passed/$total"
+          if ($total -eq 0 -or $total -ne $passed) {
+            throw 'Deployment requires every C# unit test to pass.'
+          }
+      - name: Upload unit test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blazor-unit-results
+          include-hidden-files: true
+          path: |
+            blazor/.local/unit-results/**/*.trx
+            blazor/.local/unit-results/**/coverage.cobertura.xml
