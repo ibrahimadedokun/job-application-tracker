@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const site = process.argv.find((argument) => argument.startsWith("https://"));
 if (!site)
   throw new Error(
-    "Usage: node infra/azure-foundry/smoke.mjs https://YOUR-SITE.azurestaticapps.net [--tailor]",
+    "Usage: node infra/azure-foundry/smoke.mjs https://YOUR-SITE.azurestaticapps.net [--check-cors] [--tailor]",
   );
 const configResponse = await fetch(new URL("/config.json", site), {
   cache: "no-store",
@@ -14,7 +14,40 @@ assert.equal(config.provider, "azure");
 assert.equal(config.local, false);
 assert.equal(config.aiProvider, "foundry");
 assert.ok(config.clientId && config.scope && config.apiUrl);
-const anonymous = await fetch(`${config.apiUrl}/api/jobs`);
+const jobsUrl = new URL("/api/jobs", config.apiUrl);
+const origin = new URL(site).origin;
+const checkCors = process.argv.includes("--check-cors");
+if (checkCors) {
+  const preflight = await fetch(jobsUrl, {
+    method: "OPTIONS",
+    headers: {
+      Origin: origin,
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "authorization,content-type",
+    },
+    signal: AbortSignal.timeout(20000),
+  });
+  assert.ok(
+    preflight.ok,
+    `API preflight for ${origin} returned ${preflight.status}.`,
+  );
+  assert.equal(
+    preflight.headers.get("access-control-allow-origin"),
+    origin,
+    `API preflight must allow ${origin}.`,
+  );
+  console.log(`Authenticated API preflight passed for ${origin}.`);
+}
+const anonymous = await fetch(jobsUrl, {
+  headers: checkCors ? { Origin: origin } : undefined,
+  signal: AbortSignal.timeout(20000),
+});
+if (checkCors)
+  assert.equal(
+    anonymous.headers.get("access-control-allow-origin"),
+    origin,
+    `API responses must allow ${origin}.`,
+  );
 assert.equal(anonymous.status, 401);
 console.log(
   "Frontend configuration and unauthenticated API protection passed.",

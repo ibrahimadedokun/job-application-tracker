@@ -18,6 +18,7 @@ output "deployment" {
       scope      = "openid profile email api://${azuread_application_registration.browser.client_id}/access_as_user"
     }
     release = {
+      extra_origins   = var.extra_origins
       resource_group  = azapi_resource.group.name
       api_name        = azapi_resource.api.name
       web_name        = azapi_resource.web.name

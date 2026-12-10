@@ -204,7 +204,7 @@ Request and dependency events share the Function invocation trace ID. AI warning
 
 For code-only changes, use the same checkout/state/variables and rerun `npm run foundry:publish`. For infrastructure/model changes, review a fresh saved Terraform plan, apply it, and republish. Changing the prompt or schema requires publication. `-SkipBuild` is available on `publish.ps1` only when deliberately reusing the already-built client; normal releases should rebuild.
 
-For custom domains, configure the domain/DNS binding separately, then add the HTTPS origin without a trailing slash to `extra_origins`, apply, and republish. That updates Function CORS and SPA callbacks; it does not create DNS records or a custom-domain binding.
+For custom domains, configure the domain/DNS binding separately, then add the HTTPS origin without a trailing slash to `extra_origins`, apply, and republish. That updates Function CORS and the workforce SPA callbacks. For External ID, add the custom callback separately in the external app registration. Keep the same origins in the checked-in release output under `release.extra_origins`. The GitHub publisher uses that list to allow API requests and verify browser preflight from each custom domain. Custom domain and DNS binding remain separate.
 
 Account closure is disabled when `account_ledger` is empty. Enabling it requires a separately managed private Blob account with an `account-ledger` container, the API identity's data access, retention/hold controls, and the documented operator/scheduled closure workflow. Do not use the application account for the ledger or assume setting the URL provisions it. See [account closure operations](../operations/account-closure.md).
 

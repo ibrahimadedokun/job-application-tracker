@@ -93,6 +93,24 @@ jobs:
               throw
             }
           }
+      - name: Allow the configured custom site origins in the API
+        working-directory: blazor
+        shell: pwsh
+        run: |
+          $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
+          $release = $deployment.release
+          $origins = @($release.extra_origins | Where-Object { $_ })
+          if ($origins.Count -eq 0) { exit 0 }
+          foreach ($origin in $origins) {
+            if ($origin -notmatch '^https://[a-z0-9.-]+(:[0-9]+)?$') { throw "Invalid custom site origin: $origin" }
+          }
+          $allowed = az functionapp cors show --resource-group $release.resource_group --name $release.api_name --subscription $release.subscription_id --query allowedOrigins --output json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the Function API CORS configuration.' }
+          $missing = @($origins | Where-Object { $_ -notin ($allowed | ConvertFrom-Json) })
+          if ($missing.Count -gt 0) {
+            az functionapp cors add --resource-group $release.resource_group --name $release.api_name --subscription $release.subscription_id --allowed-origins @missing --output none
+            if ($LASTEXITCODE -ne 0) { throw 'Could not allow the custom site origins on the Function API.' }
+          }
       - name: Publish the existing Blazor Foundry installation
         working-directory: blazor
         shell: pwsh
@@ -104,6 +122,11 @@ jobs:
           $deployment = Get-Content ./infra/azure-foundry/deployment.public.json -Raw | ConvertFrom-Json
           node ./infra/azure-foundry/smoke.mjs $deployment.web_url
           if ($LASTEXITCODE -ne 0) { throw 'Live deployment smoke test failed.' }
+          foreach ($origin in $deployment.release.extra_origins) {
+            if (!$origin) { continue }
+            node ./infra/azure-foundry/smoke.mjs $origin --check-cors
+            if ($LASTEXITCODE -ne 0) { throw "The live API check from $origin failed." }
+          }
           if ($deployment.runtime_config.externalIdentity) {
             $published = Invoke-RestMethod -Uri "$($deployment.web_url)/config.json" -TimeoutSec 30
             $expected = $deployment.runtime_config.externalIdentity
