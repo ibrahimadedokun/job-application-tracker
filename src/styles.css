@@ -293,7 +293,7 @@ p {
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 17px;
   margin-bottom: 25px;
 }
@@ -535,6 +535,7 @@ p {
   font-size: 0.75rem;
 }
 .table-scroll {
+  max-width: 100%;
   border: 1px solid #e3e8dd;
   border-radius: 8px 8px 0 0;
   overflow: auto;
@@ -747,9 +748,12 @@ td:last-child {
   backdrop-filter: blur(3px);
 }
 .modal {
-  width: 620px;
-  max-height: 92vh;
+  width: min(620px, 100%);
+  min-width: 0;
+  max-height: min(92vh, 100%);
+  max-height: min(92dvh, 100%);
   overflow: auto;
+  overflow-wrap: anywhere;
   background: #fcfdf9;
   border-radius: 14px;
   padding: 32px;
@@ -767,6 +771,7 @@ td:last-child {
 .drawer h2 {
   font-size: 1.75rem;
   margin: 5px 0 8px;
+  overflow-wrap: anywhere;
 }
 .modal > p {
   font-size: 0.875rem;
@@ -789,6 +794,8 @@ textarea,
 select {
   display: block;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 7px;
   border: 1px solid #dce3d4;
   border-radius: 6px;
@@ -808,7 +815,7 @@ textarea::placeholder {
 }
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 .full {
@@ -821,9 +828,12 @@ textarea::placeholder {
 }
 .drawer {
   height: 100%;
-  width: 650px;
+  width: min(650px, 100%);
+  min-width: 0;
+  max-height: 100dvh;
   max-width: 100%;
   overflow: auto;
+  overflow-wrap: anywhere;
   background: #fcfdf9;
   padding: 40px;
   position: relative;
@@ -831,6 +841,7 @@ textarea::placeholder {
 }
 .job-company {
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
 .job-company span {
   color: #96a18b;
@@ -973,6 +984,8 @@ textarea::placeholder {
 }
 .document-preview > div {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   background: #f1f5eb;
@@ -1026,9 +1039,13 @@ details h4 {
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  overflow-wrap: anywhere;
   background: #254b34;
   color: #fff;
   padding: 13px 22px;
+  pointer-events: none;
   z-index: 100;
   border-radius: 9px;
   display: flex;
@@ -1048,7 +1065,11 @@ details h4 {
   text-align: left;
   justify-content: flex-start;
 }
+.document-card > div {
+  min-width: 0;
+}
 .document-card h3 {
+  overflow-wrap: anywhere;
   font-size: 16px;
 }
 .document-card p {
@@ -1141,8 +1162,7 @@ details h4 {
 }
 @media (max-width: 1000px) {
   .feature-art {
-    opacity: 0.4;
-    right: -55px;
+    display: none;
   }
   .stats {
     gap: 9px;
@@ -1221,8 +1241,10 @@ details h4 {
     padding: 28px 19px 0;
   }
   .topbar {
-    height: 64px;
-    padding: 0 20px;
+    height: auto;
+    min-height: 64px;
+    padding: 10px 19px;
+    gap: 8px;
   }
   .private {
     font-size: 0.75rem;
@@ -1240,7 +1262,7 @@ details h4 {
     font-size: 0.8125rem;
   }
   .stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11px;
   }
   .stat small {
@@ -1281,6 +1303,13 @@ details h4 {
   }
   .search input {
     width: 100%;
+    min-width: 0;
+    font-size: 1rem;
+  }
+  input:not([type="checkbox"]),
+  textarea,
+  select {
+    font-size: 1rem;
   }
   .page-footer {
     flex-wrap: wrap;
@@ -1303,16 +1332,18 @@ details h4 {
     font-size: 0.8125rem;
   }
   .drawer {
-    padding: 50px 23px 25px;
+    padding: 50px 23px max(25px, env(safe-area-inset-bottom));
   }
   .detail-tabs {
-    gap: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .detail-tabs button {
+    min-height: 44px;
     font-size: 0.75rem;
   }
   .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .modal {
@@ -1329,7 +1360,7 @@ details h4 {
     gap: 9px;
   }
   .login h1 {
-    font-size: 2.8125rem;
+    font-size: clamp(2rem, 9vw, 2.8125rem);
   }
   .desktop {
     display: none;
@@ -1352,6 +1383,7 @@ details h4 {
 .profile-settings {
   max-width: 38rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   justify-items: start;
 }
@@ -1385,4 +1417,68 @@ details h4 {
 }
 .billing-redeem input {
   display: block;
+}
+
+@media (max-width: 520px) {
+  .sidebar {
+    width: 56px;
+    padding-inline: 6px;
+  }
+  .main {
+    margin-left: 56px;
+  }
+  .content,
+  .topbar {
+    padding-inline: 12px;
+  }
+  .topbar > div {
+    min-width: 0;
+    gap: 6px;
+  }
+  .topbar .private {
+    display: none;
+  }
+  .topbar .secondary {
+    min-height: 44px;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  .feature-copy,
+  .stat {
+    padding-inline: 12px;
+  }
+  .drawer,
+  .modal {
+    padding-inline: 14px;
+  }
+  .close {
+    min-width: 44px;
+    min-height: 44px;
+    top: 4px;
+    right: 6px;
+  }
+  .pagination button {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .row-title {
+    max-width: min(40vw, 12rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .company small,
+  .location {
+    display: block;
+    max-width: 12rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .login {
+    padding: 20px 14px;
+  }
+  .login button {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
